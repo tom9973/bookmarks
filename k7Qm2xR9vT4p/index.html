@@ -110,6 +110,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
     <label>URL</label><input type="text" inputmode="url" id="eUrl" required autocorrect="off" autocapitalize="off" spellcheck="false">
     <label>Description</label><textarea id="eDesc" rows="2" placeholder="Optional, used for search"></textarea>
     <label>Segment</label><select id="eSeg"></select>
+    <label>Open in (Mac)</label><select id="eOpen"><option value="same">Same tab</option><option value="tab">New tab</option><option value="win">Small window</option></select>
     <label>Visits</label><input type="number" id="eVisits" min="0" step="1">
     <div class="row">
       <button type="button" class="btn dan" id="eDel">Delete</button>
@@ -178,7 +179,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-11-28.7';      // app version: date.number
+const VERSION = '2026-11-28.8';      // app version: date.number
 const BML_VERSION = '2026-11-28.6';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -331,9 +332,22 @@ function refresh(){ renderSegSelect(); render(); renderAddBar(); }
 // Popup mode = opened by the bookmarklet. The bookmark then loads in the original tab.
 const isPopup = !!(window.opener && !window.opener.closed) || new URLSearchParams(location.search).has('popup');
 
-function open(b, newTab){
+/* How a bookmark opens: 'same' tab (default), new 'tab', or a small separate 'win'dow.
+   ⌘/Ctrl/Shift-click always opens a new tab and keeps the manager open. On iPhone/iPad a window becomes a tab. */
+function open(b, forceTab){
   bump(b); b.last = Date.now(); save();
-  if (newTab) { window.open(b.url, '_blank'); render(); return; }
+  if (forceTab) { window.open(b.url, '_blank', 'noopener'); render(); return; }
+  let mode = b.open || 'same';
+  if (mode === 'win' && !matchMedia('(pointer:fine)').matches) mode = 'tab';
+  if (mode === 'tab') { window.open(b.url, '_blank', 'noopener'); if (isPopup) window.close(); else render(); return; }
+  if (mode === 'win') {
+    const w = Math.round(screen.availWidth * 0.5), h = Math.round(screen.availHeight * 0.85);
+    const l = (screen.availLeft||0) + Math.round((screen.availWidth - w) / 2), t = (screen.availTop||0) + Math.round((screen.availHeight - h) / 2);
+    const p = window.open('about:blank', 'bmview', `popup=yes,width=${w},height=${h},left=${l},top=${t}`);
+    if (p) { try { p.opener = null; } catch(e){} p.location.href = b.url; p.focus(); }  // the site gets no handle back to this page
+    if (isPopup) window.close(); else render();
+    return;
+  }
   if (window.opener && !window.opener.closed) {
     try { window.opener.location.href = b.url; window.opener.focus && window.opener.focus(); window.close(); return; }
     catch(e){ /* fall through */ }
@@ -407,6 +421,7 @@ function editBm(id, preset){
   $('#eName').placeholder = '';
   $('#eUrl').value = b ? b.url : (preset && preset.url) || '';
   fillSegOptions($('#eSeg'), b ? b.seg : defaultSeg());
+  $('#eOpen').value = (b && b.open) || 'same';
   $('#eDesc').value = b ? (b.desc||'') : (preset && preset.desc) || '';
   $('#eVisits').value = b ? (b.visits||0) : 0;
   $('#eDel').style.visibility = b ? 'visible' : 'hidden';
@@ -418,11 +433,12 @@ $('#fEdit').addEventListener('submit', e => {
   const title = $('#eName').value.trim() || host(url);
   const desc = $('#eDesc').value.trim();
   const seg = $('#eSeg').value, visits = Math.max(0, parseInt($('#eVisits').value,10) || 0);
-  if (editing) { Object.assign(editing, {url, title, desc, seg, mod:Date.now()}); setVisits(editing, visits); }
+  const openMode = $('#eOpen').value === 'same' ? undefined : $('#eOpen').value;
+  if (editing) { Object.assign(editing, {url, title, desc, seg, open:openMode, mod:Date.now()}); if (!openMode) delete editing.open; setVisits(editing, visits); }
   else {
     const dup = db.bookmarks.find(b => b.url === url);
     if (dup) { Object.assign(dup, {title, desc: desc || dup.desc, seg, mod:Date.now()}); toast('Already saved, updated'); }
-    else { db.bookmarks.push(newBm({url, title, desc, seg, visits})); db.settings.lastSeg = seg; }
+    else { const nb = newBm({url, title, desc, seg, visits}); if (openMode) nb.open = openMode; db.bookmarks.push(nb); db.settings.lastSeg = seg; }
   }
   save(); refresh();
 });
@@ -615,7 +631,7 @@ function payload(d){
     segments: d.segments.map(s => ({id:s.id, name:s.name, mod:s.mod||0})),
     bookmarks: d.bookmarks.slice().sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(b => ({
       id:b.id, url:b.url, title:b.title, desc:b.desc||'', seg:b.seg, added:b.added||0, last:b.last||0,
-      mod:b.mod||0, base:b.base||0, ep:b.ep||0, vc:sortObj(b.vc||{}) })),
+      mod:b.mod||0, base:b.base||0, ep:b.ep||0, vc:sortObj(b.vc||{}), open:b.open||'same' })),
     del: sortObj(d.del||{}), delSeg: sortObj(d.delSeg||{})
   };
 }
