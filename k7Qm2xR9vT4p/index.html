@@ -106,7 +106,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
   <form method="dialog" id="fEdit">
     <h3 id="eTitle">Bookmark</h3>
     <label>Title</label><input type="text" id="eName" required>
-    <label>URL</label><input type="url" id="eUrl" required autocapitalize="off" spellcheck="false">
+    <label>URL</label><input type="text" inputmode="url" id="eUrl" required autocorrect="off" autocapitalize="off" spellcheck="false">
     <label>Description</label><textarea id="eDesc" rows="2" placeholder="Optional, used for search"></textarea>
     <label>Segment</label><select id="eSeg"></select>
     <label>Visits</label><input type="number" id="eVisits" min="0" step="1">
@@ -184,6 +184,8 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./,''); } cat
 const normUrl = u => { u = (u||'').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return u; };
 const segName = id => (db.segments.find(s => s.id === id) || {}).name || '—';
 const firstSeg = () => (db.segments[0] || {}).id;
+/* Segment for new bookmarks: the one last saved to, else the one being viewed, else the first */
+const defaultSeg = () => [db.settings.lastSeg, db.settings.seg].find(id => db.segments.some(s => s.id === id)) || firstSeg();
 
 /* Highest visits first, then most recently used, then title */
 const byRank = (a,b) => (b.visits||0)-(a.visits||0) || (b.last||0)-(a.last||0) || a.title.localeCompare(b.title);
@@ -362,7 +364,7 @@ function editBm(id, preset){
   $('#eTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
   $('#eName').value = b ? b.title : (preset && preset.title) || '';
   $('#eUrl').value = b ? b.url : (preset && preset.url) || '';
-  fillSegOptions($('#eSeg'), b ? b.seg : (db.settings.seg !== 'all' ? db.settings.seg : firstSeg()));
+  fillSegOptions($('#eSeg'), b ? b.seg : defaultSeg());
   $('#eDesc').value = b ? (b.desc||'') : (preset && preset.desc) || '';
   $('#eVisits').value = b ? (b.visits||0) : 0;
   $('#eDel').style.visibility = b ? 'visible' : 'hidden';
@@ -378,7 +380,7 @@ $('#fEdit').addEventListener('submit', e => {
   else {
     const dup = db.bookmarks.find(b => b.url === url);
     if (dup) { Object.assign(dup, {title, desc: desc || dup.desc, seg}); toast('Already saved, updated'); }
-    else db.bookmarks.push({id:uid(), url, title, desc, seg, visits, added:Date.now(), last:0});
+    else { db.bookmarks.push({id:uid(), url, title, desc, seg, visits, added:Date.now(), last:0}); db.settings.lastSeg = seg; }
   }
   save(); refresh();
 });
@@ -489,7 +491,7 @@ function appUrl(){ return location.href.split(/[?#]/)[0]; }
 function bookmarkletCode(){
   const u = appUrl();
   // Opens a narrow popup window docked to the right edge of the current browser window.
-  return `javascript:(function(){var w=560,h=Math.min(760,screen.availHeight-80),l=window.screenX+window.outerWidth-w-16,t=window.screenY+70;var m=document.querySelector('meta[name=description],meta[property="og:description"],meta[name="twitter:description"]'),d=m?(m.content||'').trim().slice(0,300):'';var p=window.open(${JSON.stringify(u)}+'?popup=1&u='+encodeURIComponent(location.href)+'&t='+encodeURIComponent(document.title)+'&d='+encodeURIComponent(d),'bmpopup','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);if(p)p.focus();})();`;
+  return `javascript:(function(){var w=Math.max(300,Math.round(screen.availWidth/4)),h=Math.min(760,screen.availHeight-80),l=window.screenX+window.outerWidth-w-16,t=window.screenY+70;var m=document.querySelector('meta[name=description],meta[property="og:description"],meta[name="twitter:description"]'),d=m?(m.content||'').trim().slice(0,300):'';var p=window.open(${JSON.stringify(u)}+'?popup=1&u='+encodeURIComponent(location.href)+'&t='+encodeURIComponent(document.title)+'&d='+encodeURIComponent(d),'bmpopup','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);if(p)p.focus();})();`;
 }
 function openBml(){
   $('#bmlLink').href = bookmarkletCode();
@@ -514,11 +516,11 @@ function renderAddBar(){
   const b = document.createElement('button');
   if (ex) { b.className = 'ghost'; b.textContent = 'Edit'; b.onclick = () => editBm(ex.id); }
   else {
-    const seg = db.settings.seg !== 'all' ? db.settings.seg : firstSeg();
+    const seg = defaultSeg();
     b.textContent = `＋ Add to ${segName(seg)}`;
     b.onclick = () => {
       db.bookmarks.push({id:uid(), url:incoming.url, title:incoming.title || host(incoming.url), desc:incoming.desc, seg, visits:0, added:Date.now(), last:0});
-      save(); refresh(); toast('Saved');
+      db.settings.lastSeg = seg; save(); refresh(); toast('Saved');
     };
     const more = document.createElement('button'); more.className = 'ghost'; more.textContent = '…';
     more.title = 'Choose title/segment'; more.onclick = () => editBm(null, incoming);
