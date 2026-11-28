@@ -80,7 +80,11 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 .menu button:hover{background:var(--hover)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .seglist .srow{display:flex;gap:4px;align-items:center;margin-bottom:4px}
-.seglist input{flex:1}
+.seglist input{flex:1;min-width:0}
+.seglist input.rule{flex:1.4;font-size:12px}
+.seglist .sub{font-size:11px;color:var(--muted);margin:10px 0 4px}
+.fin{height:30px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3px;border-radius:3px}
 .seglist .ib{width:26px;height:26px;font-size:13px}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
 .bml{display:inline-block;margin:8px 0;padding:6px 12px;border-radius:7px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
@@ -106,7 +110,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 <dialog id="dlgEdit">
   <form method="dialog" id="fEdit">
     <h3 id="eTitle">Bookmark</h3>
-    <label>Title</label><input type="text" id="eName" required>
+    <label>Title</label><input type="text" id="eName">
     <label>URL</label><input type="text" inputmode="url" id="eUrl" required autocorrect="off" autocapitalize="off" spellcheck="false">
     <label>Description</label><textarea id="eDesc" rows="2" placeholder="Optional, used for search"></textarea>
     <label>Segment</label><select id="eSeg"></select>
@@ -125,7 +129,16 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 <dialog id="dlgSeg">
   <h3>Segments</h3>
   <div class="seglist" id="segList"></div>
-  <div class="row"><input type="text" id="newSeg" placeholder="New segment…" style="flex:1;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)"><button class="btn" id="addSeg">Add</button></div>
+  <div class="row"><input type="text" id="newSeg" class="fin" placeholder="New segment…" style="flex:1"><button class="btn" id="addSeg">Add</button></div>
+  <div class="row" style="margin-top:8px">
+    <input type="text" id="newSmartName" class="fin" placeholder="Smart segment…" style="flex:1;min-width:0">
+    <input type="text" id="newSmartRule" class="fin" placeholder="Rule: desc:sweden" style="flex:1.4;min-width:0" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn" id="addSmart">Add</button>
+  </div>
+  <div class="hint" id="smartCount"></div>
+  <div class="hint">Smart segments fill themselves from a rule. All words must match.
+    <code>site:reddit.com</code> <code>desc:sweden</code> <code>title:…</code> <code>url:…</code> <code>in:News</code>
+    <code>-word</code> excludes, <code>a OR b</code> either, <code>"exact phrase"</code>. The search box understands the same rules.</div>
   <div class="row"><span class="sp"></span><button class="btn pri" data-close>Done</button></div>
 </dialog>
 
@@ -179,7 +192,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-11-28.8';      // app version: date.number
+const VERSION = '2026-11-28.9';      // app version: date.number
 const BML_VERSION = '2026-11-28.6';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -225,9 +238,43 @@ function setVisits(b, n){ if (n === b.visits) return; b.ep = Date.now(); b.base 
 const host = u => { try { return new URL(u).hostname.replace(/^www\./,''); } catch(e){ return ''; } };
 const normUrl = u => { u = (u||'').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return u; };
 const segName = id => (db.segments.find(s => s.id === id) || {}).name || '—';
-const firstSeg = () => (db.segments[0] || {}).id;
+const normalSegs = () => db.segments.filter(s => !s.rule);
+const firstSeg = () => (normalSegs()[0] || {}).id;
 /* Segment for new bookmarks: the one last saved to, else the one being viewed, else the first */
-const defaultSeg = () => [db.settings.lastSeg, db.settings.seg].find(id => db.segments.some(s => s.id === id)) || firstSeg();
+const defaultSeg = () => [db.settings.lastSeg, db.settings.seg].find(id => normalSegs().some(s => s.id === id)) || firstSeg();
+
+/* ---------------- Rules (search box and smart segments) ----------------
+   words: all must match · field:word (site, url, title, desc, in) · -word excludes · a OR b · "exact phrase" */
+function parseQuery(str){
+  const groups = [[]];
+  for (let t of (str || '').match(/-?(?:\w+:)?"[^"]*"|\S+/g) || []) {
+    if (t === 'OR' || t === '|') { groups.push([]); continue; }
+    let neg = false; if (t[0] === '-' && t.length > 1) { neg = true; t = t.slice(1); }
+    let field = null; const m = t.match(/^(site|url|title|desc|in|seg):(.*)$/i);
+    if (m) { field = m[1].toLowerCase(); t = m[2]; }
+    t = t.replace(/^"|"$/g, '').toLowerCase();
+    if (t) groups[groups.length-1].push({field, text:t, neg});
+  }
+  return groups.filter(g => g.length);
+}
+function fieldText(b, f){
+  switch (f) {
+    case 'site': return b.url.toLowerCase().replace(/^[a-z]+:\/\/(www\.)?/, '');
+    case 'url': return b.url.toLowerCase();
+    case 'title': return (b.title||'').toLowerCase();
+    case 'desc': return (b.desc||'').toLowerCase();
+    case 'in': case 'seg': return segName(b.seg).toLowerCase();
+    default: return (b.title+' '+b.url+' '+(b.desc||'')+' '+segName(b.seg)).toLowerCase();
+  }
+}
+/* site:reddit.com matches reddit.com and its subdomains (not notreddit.com); site:reddit.com/r/sweden also checks the path */
+function siteMatch(b, text){
+  const hp = fieldText(b, 'site'), host = hp.split(/[/?#]/)[0], i = text.indexOf('/');
+  const dom = i < 0 ? text : text.slice(0, i);
+  return (host === dom || host.endsWith('.' + dom)) && (i < 0 || hp.slice(host.length).startsWith(text.slice(i)));
+}
+const termHit = (b, t) => t.field === 'site' ? siteMatch(b, t.text.replace(/^www\./, '')) : fieldText(b, t.field).includes(t.text);
+const matches = (b, groups) => !groups.length || groups.some(g => g.every(t => termHit(b, t) !== t.neg));
 
 /* Highest visits first, then most recently used, then title */
 const byRank = (a,b) => (b.visits||0)-(a.visits||0) || (b.last||0)-(a.last||0) || a.title.localeCompare(b.title);
@@ -268,7 +315,15 @@ function renderSegSelect(){
   segSel.innerHTML = '';
   const opt = (v,t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; segSel.append(o); };
   opt('all', `All (${db.bookmarks.length})`);
-  db.segments.forEach(s => opt(s.id, `${s.name} (${counts[s.id]||0})`));
+  normalSegs().forEach(s => opt(s.id, `${s.name} (${counts[s.id]||0})`));
+  const smart = db.segments.filter(s => s.rule);
+  if (smart.length) {
+    const g = document.createElement('optgroup'); g.label = 'Smart segments';
+    smart.forEach(s => { const o = document.createElement('option'); o.value = s.id; const r = parseQuery(s.rule);
+      o.textContent = `✦ ${s.name} (${db.bookmarks.filter(b => matches(b, r)).length})`; g.append(o); });
+    segSel.append(g);
+  }
+  if (q.value.trim()) opt('__save', '＋ Save search as smart segment…');
   opt('__manage', 'Manage segments…');
   if (db.settings.seg !== 'all' && !db.segments.some(s => s.id === db.settings.seg)) db.settings.seg = 'all';
   segSel.value = db.settings.seg;
@@ -289,10 +344,11 @@ function render(){
   const term = q.value.trim().toLowerCase();
   let items = db.bookmarks;
   if (term) {
-    const words = term.split(/\s+/);
-    items = items.filter(b => { const hay = (b.title+' '+b.url+' '+(b.desc||'')+' '+segName(b.seg)).toLowerCase(); return words.every(w => hay.includes(w)); });
+    const groups = parseQuery(q.value);
+    items = items.filter(b => matches(b, groups));
   } else if (db.settings.seg !== 'all') {
-    items = items.filter(b => b.seg === db.settings.seg);
+    const sg = db.segments.find(s => s.id === db.settings.seg);
+    items = sg && sg.rule ? items.filter(b => matches(b, parseQuery(sg.rule))) : items.filter(b => b.seg === db.settings.seg);
   }
   items = items.slice().sort(byRank);
 
@@ -383,7 +439,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const inQ = document.activeElement === q;
   if (e.key === 'Escape') {
-    if (q.value) { q.value = ''; render(); }
+    if (q.value) { q.value = ''; renderSegSelect(); render(); }
     else if (isPopup) window.close();
     q.blur(); return;
   }
@@ -396,12 +452,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && selIdx >= 0 && shown[selIdx]) { e.preventDefault(); open(shown[selIdx], e.metaKey || e.ctrlKey); return; }
   if (!inQ && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && document.activeElement.tagName !== 'SELECT') { q.focus(); }
 });
-q.addEventListener('input', render);
+q.addEventListener('input', () => { renderSegSelect(); render(); });
 
 /* ---------------- Segment dropdown ---------------- */
 segSel.addEventListener('change', () => {
   if (segSel.value === '__manage') { segSel.value = db.settings.seg; return openSegDlg(); }
-  db.settings.seg = segSel.value; save(); q.value = ''; render();
+  if (segSel.value === '__save') { segSel.value = db.settings.seg; return openSegDlg(q.value.trim()); }
+  db.settings.seg = segSel.value; save(); q.value = ''; renderSegSelect(); render();
 });
 
 /* ---------------- Edit dialog ---------------- */
@@ -409,12 +466,12 @@ const dlgEdit = $('#dlgEdit');
 let editing = null;
 function fillSegOptions(sel, value){
   sel.innerHTML = '';
-  db.segments.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel.append(o); });
+  normalSegs().forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel.append(o); });
   sel.value = value || firstSeg();
 }
 function editBm(id, preset){
   const b = id ? db.bookmarks.find(x => x.id === id) : null;
-  if (!db.segments.length) db.segments.push({id:uid(), name:'General'});
+  if (!normalSegs().length) db.segments.push({id:uid(), name:'General', mod:Date.now()});
   editing = b;
   $('#eTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
   $('#eName').value = b ? b.title : (preset && preset.title) || '';
@@ -452,21 +509,47 @@ $('#editBtn').addEventListener('click', e => { document.body.classList.toggle('e
 
 /* ---------------- Segments dialog ---------------- */
 const dlgSeg = $('#dlgSeg');
-function openSegDlg(){ drawSegList(); dlgSeg.showModal(); }
+function openSegDlg(rule){
+  drawSegList(); $('#newSmartRule').value = rule || ''; $('#newSmartName').value = ''; smartCount(); dlgSeg.showModal();
+  if (rule) setTimeout(() => $('#newSmartName').focus(), 50);
+}
+function smartCount(){
+  const r = $('#newSmartRule').value.trim();
+  $('#smartCount').textContent = r ? `${db.bookmarks.filter(b => matches(b, parseQuery(r))).length} bookmarks match this rule` : '';
+}
+$('#newSmartRule').addEventListener('input', smartCount);
+$('#addSmart').addEventListener('click', () => {
+  const rule = $('#newSmartRule').value.trim(); if (!rule) return toast('Enter a rule first');
+  const name = $('#newSmartName').value.trim() || rule;
+  const sg = {id:uid(), name, rule, mod:Date.now()};
+  db.segments.push(sg); db.orderMod = Date.now(); db.settings.seg = sg.id; q.value = '';
+  $('#newSmartName').value = ''; $('#newSmartRule').value = ''; smartCount(); save(); drawSegList(); refresh();
+});
+['#newSmartName', '#newSmartRule'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('#addSmart').click(); }));
 function drawSegList(){
   const box = $('#segList'); box.innerHTML = '';
   db.segments.forEach((s, i) => {
     const r = document.createElement('div'); r.className = 'srow';
     const inp = document.createElement('input'); inp.type = 'text'; inp.value = s.name;
     inp.onchange = () => { s.name = inp.value.trim() || s.name; s.mod = Date.now(); save(); refresh(); };
+    const ruleInp = document.createElement('input');
+    if (s.rule) {
+      ruleInp.type = 'text'; ruleInp.className = 'rule'; ruleInp.value = s.rule; ruleInp.title = 'Rule';
+      ruleInp.autocapitalize = 'off'; ruleInp.spellcheck = false;
+      ruleInp.onchange = () => { s.rule = ruleInp.value.trim() || s.rule; s.mod = Date.now(); save(); refresh(); };
+      inp.value = '✦ ' + s.name; inp.onchange = () => { s.name = inp.value.replace(/^✦\s*/, '').trim() || s.name; s.mod = Date.now(); save(); refresh(); };
+    }
     const mk = (txt, title, fn) => { const b = document.createElement('button'); b.className='ib'; b.textContent=txt; b.title=title; b.onclick=fn; return b; };
-    r.append(inp,
+    r.append(inp);
+    if (s.rule) r.append(ruleInp);
+    r.append(
       mk('↑','Move up', () => { if (i>0){ [db.segments[i-1],db.segments[i]]=[db.segments[i],db.segments[i-1]]; db.orderMod = Date.now(); save(); drawSegList(); refresh(); } }),
       mk('↓','Move down', () => { if (i<db.segments.length-1){ [db.segments[i+1],db.segments[i]]=[db.segments[i],db.segments[i+1]]; db.orderMod = Date.now(); save(); drawSegList(); refresh(); } }),
       mk('✕','Delete', () => {
+        if (s.rule) { db.delSeg[s.id] = Date.now(); db.segments.splice(i,1); save(); drawSegList(); refresh(); return; }
         const n = db.bookmarks.filter(b => b.seg === s.id).length;
-        if (db.segments.length === 1) return toast('Keep at least one segment');
-        const target = db.segments.find(x => x.id !== s.id);
+        if (normalSegs().length === 1) return toast('Keep at least one segment');
+        const target = normalSegs().find(x => x.id !== s.id);
         if (n && !confirm(`Delete “${s.name}”? Its ${n} bookmark(s) move to “${target.name}”.`)) return;
         const t0 = Date.now();
         db.bookmarks.forEach(b => { if (b.seg === s.id) { b.seg = target.id; b.mod = t0; } });
@@ -628,7 +711,7 @@ const gone = (map, id, mod) => map[id] != null && map[id] >= (mod||0);
 function payload(d){
   return {
     v: 2, orderMod: d.orderMod || 0,
-    segments: d.segments.map(s => ({id:s.id, name:s.name, mod:s.mod||0})),
+    segments: d.segments.map(s => s.rule ? {id:s.id, name:s.name, rule:s.rule, mod:s.mod||0} : {id:s.id, name:s.name, mod:s.mod||0}),
     bookmarks: d.bookmarks.slice().sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(b => ({
       id:b.id, url:b.url, title:b.title, desc:b.desc||'', seg:b.seg, added:b.added||0, last:b.last||0,
       mod:b.mod||0, base:b.base||0, ep:b.ep||0, vc:sortObj(b.vc||{}), open:b.open||'same' })),
@@ -646,9 +729,11 @@ function merge(L, R){
   let segments = [...new Set(order)].map(id => segs[id]).filter(s => s && !gone(delSeg, s.id, s.mod));
   // Same segment name created on two devices: keep one
   const canon = {}, remap = {};
-  segments.forEach(s => { const k = s.name.trim().toLowerCase(); if (!canon[k] || s.id < canon[k]) canon[k] = s.id; });
-  segments = segments.filter(s => { const c = canon[s.name.trim().toLowerCase()]; if (c !== s.id) { remap[s.id] = c; return false; } return true; });
-  if (!segments.length) segments = [{id:'work', name:'Work', mod:0}];
+  const skey = s => (s.rule ? '✦' : '') + s.name.trim().toLowerCase();
+  segments.forEach(s => { const k = skey(s); if (!canon[k] || s.id < canon[k]) canon[k] = s.id; });
+  segments = segments.filter(s => { const c = canon[skey(s)]; if (c !== s.id) { remap[s.id] = c; return false; } return true; });
+  if (!segments.some(s => !s.rule)) segments.unshift({id:'work', name:'Work', mod:0});
+  const firstNormal = segments.find(s => !s.rule).id;
   const segIds = new Set(segments.map(s => s.id));
 
   // Bookmarks: newest edit wins for title/URL/description/segment; visits from all devices add up
@@ -664,7 +749,7 @@ function merge(L, R){
     bms[b.id] = Object.assign({}, win, mergeVisits(o, b), {last:Math.max(o.last||0, b.last||0)});
   });
   let bookmarks = Object.values(bms).filter(b => !gone(del, b.id, b.mod));
-  bookmarks.forEach(b => { if (remap[b.seg]) b.seg = remap[b.seg]; if (!segIds.has(b.seg)) b.seg = segments[0].id; });
+  bookmarks.forEach(b => { if (remap[b.seg]) b.seg = remap[b.seg]; if (!segIds.has(b.seg) || segments.find(s => s.id === b.seg).rule) b.seg = firstNormal; });
   // Same URL saved on two devices: keep one
   const byUrl = {};
   bookmarks.forEach(b => { const o = byUrl[b.url]; if (!o || b.id < o.id) byUrl[b.url] = b; });
