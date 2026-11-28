@@ -89,6 +89,15 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
 .bml{display:inline-block;margin:8px 0;padding:6px 12px;border-radius:7px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
 .ib.warn{position:relative}.ib.warn::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--danger)}
+#ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#ov[hidden]{display:none}
+.ovbox{flex:1;display:flex;flex-direction:column;background:var(--panel);border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+body.popup #ov{padding:0;background:none} body.popup .ovbox{border-radius:0}
+.ovbar{display:flex;align-items:center;gap:7px;padding:5px 6px 5px 10px;border-bottom:1px solid var(--line)}
+.ovbar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ovh{font-size:11px;color:var(--muted);white-space:nowrap}
+@media (max-width:560px){.ovh{display:none}}
+#ovF{flex:1;width:100%;border:0;background:#fff}
 #toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.show{opacity:.92}
 </style>
@@ -105,6 +114,15 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 <div id="addbar"></div>
 <main id="list"></main>
 <div id="toast"></div>
+<div id="ov" hidden>
+  <div class="ovbox">
+    <div class="ovbar"><span id="ovIcon"></span><span class="t" id="ovT"></span>
+      <span class="ovh">Stays empty? The site blocks overlays →</span>
+      <button class="ib" id="ovWin" title="Open in a window instead">↗</button>
+      <button class="ib" id="ovX" title="Close (Esc)">✕</button></div>
+    <iframe id="ovF" title="Bookmark" referrerpolicy="no-referrer" allow="fullscreen; clipboard-write"></iframe>
+  </div>
+</div>
 
 <!-- Edit / add bookmark -->
 <dialog id="dlgEdit">
@@ -114,7 +132,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
     <label>URL</label><input type="text" inputmode="url" id="eUrl" required autocorrect="off" autocapitalize="off" spellcheck="false">
     <label>Description</label><textarea id="eDesc" rows="2" placeholder="Optional, used for search"></textarea>
     <label>Segment</label><select id="eSeg"></select>
-    <label>Open in (Mac)</label><select id="eOpen"><option value="same">Same tab</option><option value="tab">New tab</option><option value="win">Small window</option></select>
+    <label>Open in</label><select id="eOpen"><option value="same">Same tab</option><option value="tab">New tab</option><option value="win">Small window (Mac)</option><option value="ov">Overlay (close to continue)</option></select>
     <label>Visits</label><input type="number" id="eVisits" min="0" step="1">
     <div class="row">
       <button type="button" class="btn dan" id="eDel">Delete</button>
@@ -192,7 +210,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-11-28.9';      // app version: date.number
+const VERSION = '2026-11-28.10';      // app version: date.number
 const BML_VERSION = '2026-11-28.6';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -396,20 +414,50 @@ function open(b, forceTab){
   let mode = b.open || 'same';
   if (mode === 'win' && !matchMedia('(pointer:fine)').matches) mode = 'tab';
   if (mode === 'tab') { window.open(b.url, '_blank', 'noopener'); if (isPopup) window.close(); else render(); return; }
-  if (mode === 'win') {
-    const w = Math.round(screen.availWidth * 0.5), h = Math.round(screen.availHeight * 0.85);
-    const l = (screen.availLeft||0) + Math.round((screen.availWidth - w) / 2), t = (screen.availTop||0) + Math.round((screen.availHeight - h) / 2);
-    const p = window.open('about:blank', 'bmview', `popup=yes,width=${w},height=${h},left=${l},top=${t}`);
-    if (p) { try { p.opener = null; } catch(e){} p.location.href = b.url; p.focus(); }  // the site gets no handle back to this page
-    if (isPopup) window.close(); else render();
-    return;
-  }
+  if (mode === 'win') { openWindow(b.url); if (isPopup) window.close(); else render(); return; }
+  if (mode === 'ov') { openOverlay(b); render(); return; }
   if (window.opener && !window.opener.closed) {
     try { window.opener.location.href = b.url; window.opener.focus && window.opener.focus(); window.close(); return; }
     catch(e){ /* fall through */ }
   }
   location.href = b.url;
 }
+
+/* Small separate window, centred, half the screen wide */
+const centred = () => {
+  const w = Math.round(screen.availWidth * 0.5), h = Math.round(screen.availHeight * 0.85);
+  return {w, h, l:(screen.availLeft||0) + Math.round((screen.availWidth - w) / 2), t:(screen.availTop||0) + Math.round((screen.availHeight - h) / 2)};
+};
+function openWindow(url){
+  const c = centred();
+  const p = window.open('about:blank', 'bmview', `popup=yes,width=${c.w},height=${c.h},left=${c.l},top=${c.t}`);
+  if (p) { try { p.opener = null; } catch(e){} p.location.href = url; p.focus(); }  // the site gets no handle back to this page
+}
+
+/* Overlay: the page is shown on top of the manager and must be closed (✕ or Esc) to continue.
+   In the narrow macOS popup, the popup grows to a centred half-screen window and shrinks back on close. */
+let ovUrl = null, ovRestore = null;
+function openOverlay(b){
+  ovUrl = b.url;
+  $('#ovT').textContent = b.title || host(b.url); $('#ovIcon').replaceChildren(favicon(b.url));
+  $('#ovF').src = b.url; $('#ov').hidden = false;
+  if (isPopup && matchMedia('(pointer:fine)').matches) {
+    try {
+      ovRestore = {x:window.screenX, y:window.screenY, w:window.outerWidth, h:window.outerHeight};
+      const c = centred(); window.resizeTo(c.w, c.h); window.moveTo(c.l, c.t);
+    } catch(e){}
+  }
+  $('#ovX').focus();
+}
+function closeOverlay(){
+  if ($('#ov').hidden) return;
+  $('#ov').hidden = true; $('#ovF').src = 'about:blank'; ovUrl = null;
+  if (ovRestore) { try { window.resizeTo(ovRestore.w, ovRestore.h); window.moveTo(ovRestore.x, ovRestore.y); } catch(e){} ovRestore = null; }
+}
+$('#ovX').addEventListener('click', closeOverlay);
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeOverlay(); });
+$('#ovWin').addEventListener('click', () => { const u = ovUrl; closeOverlay(); openWindow(u); if (isPopup) window.close(); });
+if (isPopup) document.body.classList.add('popup');
 
 /* Clicks, long-press (touch) and right-click (mouse) */
 let pressTimer = null, longPressed = false;
@@ -436,6 +484,7 @@ list.addEventListener('auxclick', e => {
 
 /* ---------------- Keyboard ---------------- */
 document.addEventListener('keydown', e => {
+  if (!$('#ov').hidden) { if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); } return; }
   if (document.querySelector('dialog[open]')) return;
   const inQ = document.activeElement === q;
   if (e.key === 'Escape') {
