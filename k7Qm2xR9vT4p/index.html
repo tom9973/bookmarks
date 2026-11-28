@@ -84,6 +84,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 .seglist .ib{width:26px;height:26px;font-size:13px}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
 .bml{display:inline-block;margin:8px 0;padding:6px 12px;border-radius:7px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
+.ib.warn{position:relative}.ib.warn::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--danger)}
 #toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.show{opacity:.92}
 </style>
@@ -142,6 +143,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
     <button data-act="import">Import JSON / Safari / Chrome bookmarks…</button>
     <hr>
     <button data-close>Close</button>
+    <div class="hint" id="ver" style="text-align:center"></div>
   </div>
   <input type="file" id="file" accept=".json,.html,.htm,application/json,text/html" hidden>
 </dialog>
@@ -160,6 +162,8 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
 (() => {
 'use strict';
 const KEY = 'bm.v1';
+const VERSION = '2026-11-28.6';      // app version: date.number
+const BML_VERSION = '2026-11-28.6';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -425,6 +429,7 @@ $('#newSeg').addEventListener('keydown', e => { if (e.key === 'Enter') $('#addSe
 /* ---------------- Menu ---------------- */
 const dlgMenu = $('#dlgMenu');
 $('#menuBtn').addEventListener('click', () => {
+  $('#ver').textContent = 'Version ' + VERSION + (bmlOld ? '  ·  ⚠️ Favorites button is outdated: drag it again (⋯ → macOS bookmarklet)' : '');
   $('#colW').value = db.settings.col; $('#colVal').textContent = db.settings.col + 'px';
   $('#showN').checked = db.settings.showN; $('#group').checked = db.settings.group;
   dlgMenu.showModal();
@@ -491,7 +496,7 @@ function appUrl(){ return location.href.split(/[?#]/)[0]; }
 function bookmarkletCode(){
   const u = appUrl();
   // Opens a narrow popup window docked to the right edge of the current browser window.
-  return `javascript:(function(){var w=Math.max(300,Math.round(screen.availWidth/4)),h=Math.min(760,screen.availHeight-80),l=window.screenX+window.outerWidth-w-16,t=window.screenY+70;var m=document.querySelector('meta[name=description],meta[property="og:description"],meta[name="twitter:description"]'),d=m?(m.content||'').trim().slice(0,300):'';var p=window.open(${JSON.stringify(u)}+'?popup=1&u='+encodeURIComponent(location.href)+'&t='+encodeURIComponent(document.title)+'&d='+encodeURIComponent(d),'bmpopup','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);if(p)p.focus();})();`;
+  return `javascript:(function(){var w=Math.max(300,Math.round(screen.availWidth/4)),h=Math.min(760,screen.availHeight-80),l=window.screenX+window.outerWidth-w-16,t=window.screenY+70;var m=document.querySelector('meta[name=description],meta[property="og:description"],meta[name="twitter:description"]'),d=m?(m.content||'').trim().slice(0,300):'';var p=window.open(${JSON.stringify(u)}+'?popup=1&u='+encodeURIComponent(location.href)+'&t='+encodeURIComponent(document.title)+'&d='+encodeURIComponent(d)+'&bv=${BML_VERSION}','bmpopup','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);if(p)p.focus();})();`;
 }
 function openBml(){
   $('#bmlLink').href = bookmarkletCode();
@@ -534,6 +539,23 @@ let toastT;
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
 window.addEventListener('storage', e => { if (e.key === KEY) { db = load(); refresh(); } }); // sync between tabs/popup
 window.addEventListener('pageshow', e => { if (e.persisted) { db = load(); refresh(); } });   // back/forward cache
+
+/* ---------------- Popup size & version check ---------------- */
+// Opened by an older bookmarklet (missing or different bv)? Flag it in the ⋯ menu.
+const bmlOld = isPopup && new URLSearchParams(location.search).get('bv') !== BML_VERSION;
+if (bmlOld) $('#menuBtn').classList.add('warn');
+// The popup sizes itself to 1/4 of the screen width, keeping its right edge in place.
+// This also fixes windows opened by an old button or reused from an earlier popup.
+if (isPopup && matchMedia('(pointer:fine)').matches) {
+  try {
+    const w = Math.max(300, Math.round(screen.availWidth / 4));
+    if (Math.abs(window.outerWidth - w) > 20) {
+      const right = window.screenX + window.outerWidth;
+      window.resizeTo(w, window.outerHeight);
+      window.moveTo(Math.max(screen.availLeft || 0, right - w), window.screenY);
+    }
+  } catch(e) {}
+}
 
 refresh();
 if (isPopup && matchMedia('(pointer:fine)').matches) q.focus();
