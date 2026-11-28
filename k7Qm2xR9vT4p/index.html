@@ -133,6 +133,7 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
   <div class="menu">
     <button data-act="segments">Manage segments…</button>
     <button data-act="bookmarklet">macOS bookmarklet (popup)…</button>
+    <button data-act="sync">Sync with GitHub… <span id="syncInfo" style="color:var(--muted);font-size:11px"></span></button>
     <hr>
     <label>Column width <span id="colVal"></span></label>
     <input type="range" id="colW" min="120" max="320" step="10" style="width:100%">
@@ -158,11 +159,26 @@ dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(
   <div class="row"><span class="sp"></span><button class="btn pri" data-close>Done</button></div>
 </dialog>
 
+<!-- Sync -->
+<dialog id="dlgSync">
+  <h3>Sync with GitHub</h3>
+  <div class="hint">Keeps Mac, iPad and iPhone in sync through one private file (a secret Gist) in your GitHub account. Paste the same token on each device. The token stays on this device and is not included in backups.</div>
+  <label>GitHub token (classic, scope “gist”)</label>
+  <input type="text" id="sTok" placeholder="ghp_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc">
+  <div class="hint" id="sStat"></div>
+  <div class="row">
+    <button type="button" class="btn dan" id="sOff">Disconnect</button>
+    <span class="sp"></span>
+    <button type="button" class="btn" data-close>Close</button>
+    <button type="button" class="btn pri" id="sGo">Connect</button>
+  </div>
+</dialog>
+
 <script>
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-11-28.6';      // app version: date.number
+const VERSION = '2026-11-28.7';      // app version: date.number
 const BML_VERSION = '2026-11-28.6';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -170,19 +186,40 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 /* ---------------- Data ---------------- */
 function defaults(){
   return { v:1,
-    segments:[{id:'work',name:'Work'},{id:'news',name:'News'},{id:'tools',name:'Tools'}],
+    segments:[{id:'work',name:'Work',mod:0},{id:'news',name:'News',mod:0},{id:'tools',name:'Tools',mod:0}],
     bookmarks:[],
     settings:{ seg:'all', col:170, showN:true, group:false } };
 }
+/* Visits are counted per device (vc), so two devices never overwrite each other's clicks.
+   base = visits carried over / set by hand, ep = when they were set by hand. */
+const DEVICE = (() => { let d = localStorage.getItem('bm.device'); if (!d) { d = 'd' + uid(); localStorage.setItem('bm.device', d); } return d; })();
+const sumVisits = b => (b.base||0) + Object.values(b.vc||{}).reduce((a,n) => a+n, 0);
+function normBm(b){
+  if (!b.vc) { b.base = b.visits||0; b.ep = 0; b.vc = {}; }
+  if (b.mod == null) b.mod = b.added || 0;
+  b.visits = sumVisits(b);
+  return b;
+}
+function normalize(d){
+  d.del = d.del || {}; d.delSeg = d.delSeg || {}; d.orderMod = d.orderMod || 0;
+  d.segments = d.segments || []; d.bookmarks = d.bookmarks || [];
+  d.segments.forEach(s => { if (s.mod == null) s.mod = 0; });
+  d.bookmarks.forEach(normBm);
+  return d;
+}
 function load(){
-  try{
-    const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.bookmarks)) { d.settings = Object.assign(defaults().settings, d.settings); return d; }
-  }catch(e){}
-  return defaults();
+  let d = null;
+  try{ d = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if (!(d && Array.isArray(d.bookmarks))) d = defaults();
+  d.settings = Object.assign(defaults().settings, d.settings);
+  return normalize(d);
 }
 let db = load();
-const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Could not save: ' + e.message); } };
+const saveLocal = () => { try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Could not save: ' + e.message); } };
+const save = () => { saveLocal(); scheduleSync(); };
+const newBm = o => ({id:uid(), url:o.url, title:o.title, desc:o.desc||'', seg:o.seg, base:o.visits||0, ep:0, vc:{}, visits:o.visits||0, added:Date.now(), last:o.last||0, mod:Date.now()});
+function bump(b){ b.vc[DEVICE] = (b.vc[DEVICE]||0) + 1; b.visits = sumVisits(b); }
+function setVisits(b, n){ if (n === b.visits) return; b.ep = Date.now(); b.base = n; b.vc = {}; b.visits = n; }
 
 const host = u => { try { return new URL(u).hostname.replace(/^www\./,''); } catch(e){ return ''; } };
 const normUrl = u => { u = (u||'').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return u; };
@@ -295,7 +332,7 @@ function refresh(){ renderSegSelect(); render(); renderAddBar(); }
 const isPopup = !!(window.opener && !window.opener.closed) || new URLSearchParams(location.search).has('popup');
 
 function open(b, newTab){
-  b.visits = (b.visits||0) + 1; b.last = Date.now(); save();
+  bump(b); b.last = Date.now(); save();
   if (newTab) { window.open(b.url, '_blank'); render(); return; }
   if (window.opener && !window.opener.closed) {
     try { window.opener.location.href = b.url; window.opener.focus && window.opener.focus(); window.close(); return; }
@@ -367,6 +404,7 @@ function editBm(id, preset){
   editing = b;
   $('#eTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
   $('#eName').value = b ? b.title : (preset && preset.title) || '';
+  $('#eName').placeholder = '';
   $('#eUrl').value = b ? b.url : (preset && preset.url) || '';
   fillSegOptions($('#eSeg'), b ? b.seg : defaultSeg());
   $('#eDesc').value = b ? (b.desc||'') : (preset && preset.desc) || '';
@@ -380,18 +418,18 @@ $('#fEdit').addEventListener('submit', e => {
   const title = $('#eName').value.trim() || host(url);
   const desc = $('#eDesc').value.trim();
   const seg = $('#eSeg').value, visits = Math.max(0, parseInt($('#eVisits').value,10) || 0);
-  if (editing) Object.assign(editing, {url, title, desc, seg, visits});
+  if (editing) { Object.assign(editing, {url, title, desc, seg, mod:Date.now()}); setVisits(editing, visits); }
   else {
     const dup = db.bookmarks.find(b => b.url === url);
-    if (dup) { Object.assign(dup, {title, desc: desc || dup.desc, seg}); toast('Already saved, updated'); }
-    else { db.bookmarks.push({id:uid(), url, title, desc, seg, visits, added:Date.now(), last:0}); db.settings.lastSeg = seg; }
+    if (dup) { Object.assign(dup, {title, desc: desc || dup.desc, seg, mod:Date.now()}); toast('Already saved, updated'); }
+    else { db.bookmarks.push(newBm({url, title, desc, seg, visits})); db.settings.lastSeg = seg; }
   }
   save(); refresh();
 });
-$('#eUrl').addEventListener('blur', () => { if (!$('#eName').value.trim()) $('#eName').value = host(normUrl($('#eUrl').value)); });
+$('#eUrl').addEventListener('input', () => { $('#eName').placeholder = host(normUrl($('#eUrl').value)); }); // shown as grey hint, used if title stays empty
 $('#eDel').addEventListener('click', () => {
   if (!editing || !confirm(`Delete “${editing.title}”?`)) return;
-  db.bookmarks = db.bookmarks.filter(b => b !== editing); save(); dlgEdit.close(); refresh();
+  db.del[editing.id] = Date.now(); db.bookmarks = db.bookmarks.filter(b => b !== editing); save(); dlgEdit.close(); refresh();
 });
 $('#addBtn').addEventListener('click', () => editBm(null));
 $('#editBtn').addEventListener('click', e => { document.body.classList.toggle('edit'); e.currentTarget.classList.toggle('on'); });
@@ -404,31 +442,33 @@ function drawSegList(){
   db.segments.forEach((s, i) => {
     const r = document.createElement('div'); r.className = 'srow';
     const inp = document.createElement('input'); inp.type = 'text'; inp.value = s.name;
-    inp.onchange = () => { s.name = inp.value.trim() || s.name; save(); refresh(); };
+    inp.onchange = () => { s.name = inp.value.trim() || s.name; s.mod = Date.now(); save(); refresh(); };
     const mk = (txt, title, fn) => { const b = document.createElement('button'); b.className='ib'; b.textContent=txt; b.title=title; b.onclick=fn; return b; };
     r.append(inp,
-      mk('↑','Move up', () => { if (i>0){ [db.segments[i-1],db.segments[i]]=[db.segments[i],db.segments[i-1]]; save(); drawSegList(); refresh(); } }),
-      mk('↓','Move down', () => { if (i<db.segments.length-1){ [db.segments[i+1],db.segments[i]]=[db.segments[i],db.segments[i+1]]; save(); drawSegList(); refresh(); } }),
+      mk('↑','Move up', () => { if (i>0){ [db.segments[i-1],db.segments[i]]=[db.segments[i],db.segments[i-1]]; db.orderMod = Date.now(); save(); drawSegList(); refresh(); } }),
+      mk('↓','Move down', () => { if (i<db.segments.length-1){ [db.segments[i+1],db.segments[i]]=[db.segments[i],db.segments[i+1]]; db.orderMod = Date.now(); save(); drawSegList(); refresh(); } }),
       mk('✕','Delete', () => {
         const n = db.bookmarks.filter(b => b.seg === s.id).length;
         if (db.segments.length === 1) return toast('Keep at least one segment');
         const target = db.segments.find(x => x.id !== s.id);
         if (n && !confirm(`Delete “${s.name}”? Its ${n} bookmark(s) move to “${target.name}”.`)) return;
-        db.bookmarks.forEach(b => { if (b.seg === s.id) b.seg = target.id; });
-        db.segments.splice(i,1); save(); drawSegList(); refresh();
+        const t0 = Date.now();
+        db.bookmarks.forEach(b => { if (b.seg === s.id) { b.seg = target.id; b.mod = t0; } });
+        db.delSeg[s.id] = t0; db.segments.splice(i,1); save(); drawSegList(); refresh();
       }));
     box.append(r);
   });
 }
 $('#addSeg').addEventListener('click', () => {
   const n = $('#newSeg').value.trim(); if (!n) return;
-  db.segments.push({id:uid(), name:n}); $('#newSeg').value=''; save(); drawSegList(); refresh();
+  db.segments.push({id:uid(), name:n, mod:Date.now()}); db.orderMod = Date.now(); $('#newSeg').value=''; save(); drawSegList(); refresh();
 });
 $('#newSeg').addEventListener('keydown', e => { if (e.key === 'Enter') $('#addSeg').click(); });
 
 /* ---------------- Menu ---------------- */
 const dlgMenu = $('#dlgMenu');
 $('#menuBtn').addEventListener('click', () => {
+  setSyncInfo();
   $('#ver').textContent = 'Version ' + VERSION + (bmlOld ? '  ·  ⚠️ Favorites button is outdated: drag it again (⋯ → macOS bookmarklet)' : '');
   $('#colW').value = db.settings.col; $('#colVal').textContent = db.settings.col + 'px';
   $('#showN').checked = db.settings.showN; $('#group').checked = db.settings.group;
@@ -438,7 +478,8 @@ $('#colW').addEventListener('input', e => { db.settings.col = +e.target.value; $
 $('#showN').addEventListener('change', e => { db.settings.showN = e.target.checked; save(); render(); });
 $('#group').addEventListener('change', e => { db.settings.group = e.target.checked; save(); render(); });
 dlgMenu.addEventListener('click', e => {
-  const act = e.target.dataset && e.target.dataset.act; if (!act) return;
+  const el = e.target.closest('[data-act]'); const act = el && el.dataset.act; if (!act) return;
+  if (act === 'sync') { dlgMenu.close(); openSync(); }
   if (act === 'segments') { dlgMenu.close(); openSegDlg(); }
   if (act === 'bookmarklet') { dlgMenu.close(); openBml(); }
   if (act === 'export') exportJson();
@@ -458,14 +499,14 @@ function exportJson(){
 }
 function segByName(name){
   let s = db.segments.find(x => x.name.toLowerCase() === name.toLowerCase());
-  if (!s) { s = {id:uid(), name}; db.segments.push(s); }
+  if (!s) { s = {id:uid(), name, mod:Date.now()}; db.segments.push(s); db.orderMod = Date.now(); }
   return s.id;
 }
 function addImported(url, title, segId, visits, last, desc){
   url = normUrl(url); if (!/^https?:/i.test(url)) return 0;
   const ex = db.bookmarks.find(b => b.url === url);
-  if (ex) { ex.visits = Math.max(ex.visits||0, visits||0); if (!ex.desc && desc) ex.desc = desc; return 0; }
-  db.bookmarks.push({id:uid(), url, title: title || host(url), desc: desc || '', seg:segId, visits:visits||0, added:Date.now(), last:last||0});
+  if (ex) { if ((visits||0) > ex.visits) setVisits(ex, visits); if (!ex.desc && desc) { ex.desc = desc; ex.mod = Date.now(); } return 0; }
+  db.bookmarks.push(newBm({url, title: title || host(url), desc, seg:segId, visits, last}));
   return 1;
 }
 $('#file').addEventListener('change', async e => {
@@ -524,7 +565,7 @@ function renderAddBar(){
     const seg = defaultSeg();
     b.textContent = `＋ Add to ${segName(seg)}`;
     b.onclick = () => {
-      db.bookmarks.push({id:uid(), url:incoming.url, title:incoming.title || host(incoming.url), desc:incoming.desc, seg, visits:0, added:Date.now(), last:0});
+      db.bookmarks.push(newBm({url:incoming.url, title:incoming.title || host(incoming.url), desc:incoming.desc, seg}));
       db.settings.lastSeg = seg; save(); refresh(); toast('Saved');
     };
     const more = document.createElement('button'); more.className = 'ghost'; more.textContent = '…';
@@ -543,7 +584,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) { db = load(); refre
 /* ---------------- Popup size & version check ---------------- */
 // Opened by an older bookmarklet (missing or different bv)? Flag it in the ⋯ menu.
 const bmlOld = isPopup && new URLSearchParams(location.search).get('bv') !== BML_VERSION;
-if (bmlOld) $('#menuBtn').classList.add('warn');
+
 // The popup sizes itself to 1/4 of the screen width, keeping its right edge in place.
 // This also fixes windows opened by an old button or reused from an earlier popup.
 if (isPopup && matchMedia('(pointer:fine)').matches) {
@@ -557,7 +598,169 @@ if (isPopup && matchMedia('(pointer:fine)').matches) {
   } catch(e) {}
 }
 
+/* ---------------- Sync via a private GitHub Gist ---------------- */
+const SKEY = 'bm.sync', FN = 'bookmarks-sync.json';
+let sync = (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } })();
+function saveSync(){ try { localStorage.setItem(SKEY, JSON.stringify(sync)); } catch(e){} updateWarn(); }
+function updateWarn(){ $('#menuBtn').classList.toggle('warn', bmlOld || !!(sync.token && sync.err)); }
+
+const sortObj = o => Object.keys(o).sort().reduce((r,k) => (r[k] = o[k], r), {});
+const maxMap = (a,b) => { const r = Object.assign({}, a); for (const k in b) r[k] = Math.max(r[k]||0, b[k]); return r; };
+const gone = (map, id, mod) => map[id] != null && map[id] >= (mod||0);
+
+/* The part of the data that is shared between devices, in a fixed order (so it can be compared as text) */
+function payload(d){
+  return {
+    v: 2, orderMod: d.orderMod || 0,
+    segments: d.segments.map(s => ({id:s.id, name:s.name, mod:s.mod||0})),
+    bookmarks: d.bookmarks.slice().sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(b => ({
+      id:b.id, url:b.url, title:b.title, desc:b.desc||'', seg:b.seg, added:b.added||0, last:b.last||0,
+      mod:b.mod||0, base:b.base||0, ep:b.ep||0, vc:sortObj(b.vc||{}) })),
+    del: sortObj(d.del||{}), delSeg: sortObj(d.delSeg||{})
+  };
+}
+
+/* Combine two copies. Same result whichever device runs it, so all devices end up identical. */
+function merge(L, R){
+  const del = maxMap(L.del, R.del), delSeg = maxMap(L.delSeg, R.delSeg);
+  // Segments: newest edit wins; a deletion wins if it is newer than the last edit
+  const segs = {};
+  [...R.segments, ...L.segments].forEach(s => { const o = segs[s.id]; if (!o || (s.mod||0) >= (o.mod||0)) segs[s.id] = Object.assign({}, s); });
+  const order = ((L.orderMod||0) >= (R.orderMod||0) ? [L, R] : [R, L]).flatMap(d => d.segments.map(s => s.id));
+  let segments = [...new Set(order)].map(id => segs[id]).filter(s => s && !gone(delSeg, s.id, s.mod));
+  // Same segment name created on two devices: keep one
+  const canon = {}, remap = {};
+  segments.forEach(s => { const k = s.name.trim().toLowerCase(); if (!canon[k] || s.id < canon[k]) canon[k] = s.id; });
+  segments = segments.filter(s => { const c = canon[s.name.trim().toLowerCase()]; if (c !== s.id) { remap[s.id] = c; return false; } return true; });
+  if (!segments.length) segments = [{id:'work', name:'Work', mod:0}];
+  const segIds = new Set(segments.map(s => s.id));
+
+  // Bookmarks: newest edit wins for title/URL/description/segment; visits from all devices add up
+  const mergeVisits = (a, b) => {
+    if ((a.ep||0) !== (b.ep||0)) { const n = (a.ep||0) > (b.ep||0) ? a : b; return {base:n.base||0, ep:n.ep||0, vc:Object.assign({}, n.vc)}; }
+    return {base:Math.max(a.base||0, b.base||0), ep:a.ep||0, vc:maxMap(a.vc||{}, b.vc||{})};
+  };
+  const bms = {};
+  [...R.bookmarks, ...L.bookmarks].forEach(b => {
+    const o = bms[b.id];
+    if (!o) { bms[b.id] = Object.assign({}, b, {vc:Object.assign({}, b.vc)}); return; }
+    const win = (b.mod||0) >= (o.mod||0) ? b : o;
+    bms[b.id] = Object.assign({}, win, mergeVisits(o, b), {last:Math.max(o.last||0, b.last||0)});
+  });
+  let bookmarks = Object.values(bms).filter(b => !gone(del, b.id, b.mod));
+  bookmarks.forEach(b => { if (remap[b.seg]) b.seg = remap[b.seg]; if (!segIds.has(b.seg)) b.seg = segments[0].id; });
+  // Same URL saved on two devices: keep one
+  const byUrl = {};
+  bookmarks.forEach(b => { const o = byUrl[b.url]; if (!o || b.id < o.id) byUrl[b.url] = b; });
+  bookmarks = bookmarks.filter(b => {
+    const k = byUrl[b.url]; if (k === b) return true;
+    Object.assign(k, mergeVisits(k, b)); k.last = Math.max(k.last||0, b.last||0); if (!k.desc && b.desc) k.desc = b.desc;
+    return false;
+  });
+  bookmarks.forEach(b => b.visits = sumVisits(b));
+  return { segments, bookmarks, del, delSeg, orderMod: Math.max(L.orderMod||0, R.orderMod||0) };
+}
+
+async function gh(path, opts = {}){
+  const r = await fetch('https://api.github.com' + path, Object.assign({cache:'no-store'}, opts, {
+    headers: Object.assign({'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + sync.token},
+                           opts.body ? {'Content-Type':'application/json'} : {}) }));
+  if (r.status === 401) throw new Error('Token invalid or expired');
+  if (r.status === 403 || r.status === 429) throw new Error('GitHub refused (rate limit or missing “gist” permission)');
+  if (r.status === 404) { const e = new Error('Not found (does the token have the “gist” permission?)'); e.notFound = true; throw e; }
+  if (!r.ok) throw new Error('GitHub error ' + r.status);
+  return r.json();
+}
+async function readGist(id){
+  const g = await gh('/gists/' + id);
+  const f = g.files && g.files[FN];
+  if (!f) return null;
+  const text = f.truncated ? await (await fetch(f.raw_url, {cache:'no-store'})).text() : f.content;
+  return JSON.parse(text);
+}
+async function findGist(){
+  for (let page = 1; page <= 5; page++) {
+    const list = await gh(`/gists?per_page=100&page=${page}`);
+    const g = list.find(x => x.files && x.files[FN]);
+    if (g) return g.id;
+    if (list.length < 100) break;
+  }
+  return null;
+}
+
+let syncing = false, again = false, syncTimer = null;
+function scheduleSync(delay = 1500){ if (!sync.token) return; clearTimeout(syncTimer); syncTimer = setTimeout(doSync, delay); }
+async function doSync(manual){
+  if (!sync.token) return;
+  if (syncing) { again = true; return; }
+  if (document.querySelector('#dlgEdit[open], #dlgSeg[open]')) { scheduleSync(3000); return; } // not while you are editing
+  syncing = true; setSyncInfo('syncing…');
+  try {
+    if (!sync.gistId) sync.gistId = await findGist();
+    let remote = null;
+    if (sync.gistId) {
+      try { remote = await readGist(sync.gistId); }
+      catch(e){ if (!e.notFound) throw e; sync.gistId = await findGist(); remote = sync.gistId ? await readGist(sync.gistId) : null; }
+    }
+    // From here to "apply" nothing waits, so no local change can slip in between.
+    const R = remote ? normalize(Object.assign({}, remote)) : null;
+    const remoteStr = R ? JSON.stringify(payload(R)) : null;
+    const before = JSON.stringify(payload(db));
+    const merged = !R ? db : (!db.bookmarks.length && !sync.last) ? R : merge(db, R);  // new, empty device: just take the cloud copy
+    const out = JSON.stringify(payload(merged));
+    if (out !== before) {
+      Object.assign(db, {segments:merged.segments, bookmarks:merged.bookmarks, del:merged.del, delSeg:merged.delSeg, orderMod:merged.orderMod});
+      saveLocal(); refresh();
+    }
+    if (out !== remoteStr) {
+      if (sync.gistId) await gh('/gists/' + sync.gistId, {method:'PATCH', body:JSON.stringify({files:{[FN]:{content:out}}})});
+      else {
+        const g = await gh('/gists', {method:'POST', body:JSON.stringify({description:'Bookmarks sync (private)', public:false, files:{[FN]:{content:out}}})});
+        sync.gistId = g.id;
+      }
+    }
+    const firstOk = sync.err || !sync.last;
+    sync.last = Date.now(); sync.err = ''; saveSync();
+    if (manual || firstOk) toast('Synced ✓');
+  } catch(e) {
+    const isNew = sync.err !== e.message;
+    sync.err = e.message || 'Network error'; saveSync();
+    if (manual || isNew) toast('Sync failed: ' + sync.err);
+  } finally {
+    syncing = false; setSyncInfo();
+    if (again) { again = false; scheduleSync(300); }
+  }
+}
+
+function syncStatus(){
+  if (!sync.token) return 'off';
+  if (sync.err) return '⚠️ ' + sync.err;
+  return sync.last ? '✓ ' + new Date(sync.last).toLocaleString([], {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : 'not synced yet';
+}
+function setSyncInfo(t){
+  const s = t || syncStatus();
+  $('#syncInfo').textContent = s;
+  $('#sStat').textContent = sync.token ? 'Status: ' + s : '';
+  $('#sGo').textContent = sync.token ? 'Sync now' : 'Connect';
+  $('#sOff').style.visibility = sync.token ? 'visible' : 'hidden';
+  $('#sTok').placeholder = sync.token ? 'Connected (token saved), paste a new one to replace' : 'ghp_…';
+}
+function openSync(){ $('#sTok').value = ''; setSyncInfo(); $('#dlgSync').showModal(); }
+$('#sGo').addEventListener('click', () => {
+  const t = $('#sTok').value.trim();
+  if (t) { sync = {token:t}; saveSync(); $('#sTok').value = ''; }
+  if (!sync.token) return toast('Paste your token first');
+  doSync(true);
+});
+$('#sOff').addEventListener('click', () => {
+  if (!confirm('Turn off sync on this device? Your bookmarks stay here and in the GitHub file.')) return;
+  sync = {}; saveSync(); setSyncInfo(); toast('Sync turned off on this device');
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(300); });
+updateWarn();
+
 refresh();
+if (sync.token) doSync();
 if (isPopup && matchMedia('(pointer:fine)').matches) q.focus();
 })();
 </script>
