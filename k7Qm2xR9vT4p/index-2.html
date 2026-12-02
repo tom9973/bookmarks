@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bookmarks">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<script>try{var t=(JSON.parse(localStorage.getItem('bm.v1'))||{}).settings;t=t&&t.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<title>Bookmarks</title>
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<style>
+:root{
+  --bg:#f6f6f4; --panel:#ffffff; --fg:#1d1d1f; --muted:#86868b; --line:#e3e3e0;
+  --hover:#ebebe8; --accent:#2f6fde; --danger:#d23b3b; --col:170px; --row:26px;
+  color-scheme: light dark;
+}
+/* Theme: System (default) follows the device; Light/Dark set data-theme on <html> */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme=light]){--bg:#1c1c1e; --panel:#2a2a2d; --fg:#f2f2f2; --muted:#8e8e93; --line:#3a3a3d; --hover:#333337; --accent:#5b93f5; --danger:#ff6b6b}
+}
+:root[data-theme=dark]{--bg:#1c1c1e; --panel:#2a2a2d; --fg:#f2f2f2; --muted:#8e8e93; --line:#3a3a3d; --hover:#333337; --accent:#5b93f5; --danger:#ff6b6b; color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+.seg3{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:4px 0 2px}
+.menu .seg3 button{flex:1;width:auto;border:0;border-radius:0;background:var(--bg);padding:6px 0;cursor:pointer;text-align:center}
+.menu .seg3 button+button{border-left:1px solid var(--line)}
+.menu .seg3 button.on{background:var(--accent);color:#fff;font-weight:600}
+@media (pointer:coarse){ :root{--row:34px} }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);
+  font:13px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  -webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+
+/* ---------- Top bar (one line) ---------- */
+header{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;
+  padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));
+  padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+#seg{flex:0 1 auto;max-width:42%;height:28px;padding:0 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);font-weight:600}
+#q{flex:1 1 auto;min-width:60px;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);outline:none}
+#q:focus,#seg:focus{border-color:var(--accent)}
+.ib{flex:0 0 auto;width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--panel);cursor:pointer;font-size:16px;line-height:1;padding:0}
+.ib:hover{background:var(--hover)}
+.ib.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ---------- "Add current page" bar (bookmarklet) ---------- */
+#addbar{display:none;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+#addbar.show{display:flex}
+#addbar img,#addbar .fl{flex:0 0 16px}
+#addbar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#addbar button{border:0;border-radius:6px;padding:4px 10px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+#addbar button.ghost{background:transparent;color:var(--accent)}
+
+/* ---------- Dense column grid ---------- */
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--col),1fr));gap:1px 4px;
+  padding:6px max(6px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.bm{display:flex;align-items:center;gap:7px;height:var(--row);padding:0 6px;border-radius:6px;
+  color:inherit;text-decoration:none;min-width:0;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.bm:hover,.bm.sel{background:var(--hover)}
+.bm img,.fl{width:16px;height:16px;flex:0 0 16px;border-radius:3px}
+.fl{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+.bm .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bm .n{flex:0 0 auto;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+body.edit .bm{outline:1px dashed var(--line)}
+body.edit .bm .n::after{content:" ✎"}
+.sh{grid-column:1/-1;padding:10px 6px 3px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.empty{grid-column:1/-1;padding:40px 10px;text-align:center;color:var(--muted);line-height:1.6}
+
+/* ---------- Overlays ---------- */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);padding:14px;width:min(380px,calc(100vw - 24px));box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.25)}
+dialog h3{margin:0 0 10px;font-size:14px}
+dialog label{display:block;font-size:11px;color:var(--muted);margin:8px 0 3px}
+dialog input[type=text],dialog input[type=url],dialog input[type=number],dialog select{width:100%;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+dialog textarea{width:100%;min-height:54px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:inherit;color:inherit;resize:vertical}
+.row{display:flex;gap:6px;align-items:center;margin-top:14px}
+.row .sp{flex:1}
+.btn{border:1px solid var(--line);border-radius:7px;padding:6px 12px;background:var(--bg);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.dan{color:var(--danger)}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 6px;border-radius:6px;cursor:pointer}
+.menu button:hover{background:var(--hover)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.seglist .srow{display:flex;gap:4px;align-items:center;margin-bottom:4px}
+.seglist input{flex:1;min-width:0}
+.seglist input.rule{flex:1.4;font-size:12px}
+.seglist .sub{font-size:11px;color:var(--muted);margin:10px 0 4px}
+.fin{height:30px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3px;border-radius:3px}
+.seglist .ib{width:26px;height:26px;font-size:13px}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+.bml{display:inline-block;margin:8px 0;padding:6px 12px;border-radius:7px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
+.ib.warn{position:relative}.ib.warn::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--danger)}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:.92}
+</style>
+</head>
+<body>
+
+<header>
+  <select id="seg" aria-label="Segment"></select>
+  <input id="q" type="search" placeholder="Search all…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="ib" id="addBtn" title="Add bookmark">＋</button>
+  <button class="ib" id="editBtn" title="Edit mode (tap to edit)">✎</button>
+  <button class="ib" id="menuBtn" title="Menu">⋯</button>
+</header>
+<div id="addbar"></div>
+<main id="list"></main>
+<div id="toast"></div>
+
+<!-- Edit / add bookmark -->
+<dialog id="dlgEdit">
+  <form method="dialog" id="fEdit">
+    <h3 id="eTitle">Bookmark</h3>
+    <label>Title</label><input type="text" id="eName">
+    <label>URL</label><input type="text" inputmode="url" id="eUrl" required autocorrect="off" autocapitalize="off" spellcheck="false">
+    <label>Description</label><textarea id="eDesc" rows="2" placeholder="Optional, used for search"></textarea>
+    <label>Segment</label><select id="eSeg"></select>
+    <label>Open in</label><select id="eOpen"><option value="same">Same tab</option><option value="tab">New tab</option><option value="win">Small window (Mac)</option></select>
+    <label>Visits</label><input type="number" id="eVisits" min="0" step="1">
+    <div class="row">
+      <button type="button" class="btn dan" id="eDel">Delete</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn pri">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Manage segments -->
+<dialog id="dlgSeg">
+  <h3>Segments</h3>
+  <div class="seglist" id="segList"></div>
+  <div class="row"><input type="text" id="newSeg" class="fin" placeholder="New segment…" style="flex:1"><button class="btn" id="addSeg">Add</button></div>
+  <div class="row" style="margin-top:8px">
+    <input type="text" id="newSmartName" class="fin" placeholder="Smart segment…" style="flex:1;min-width:0">
+    <input type="text" id="newSmartRule" class="fin" placeholder="Rule: desc:sweden" style="flex:1.4;min-width:0" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn" id="addSmart">Add</button>
+  </div>
+  <div class="hint" id="smartCount"></div>
+  <div class="hint">Smart segments fill themselves from a rule. All words must match.
+    <code>site:reddit.com</code> <code>desc:sweden</code> <code>title:…</code> <code>url:…</code> <code>in:News</code>
+    <code>-word</code> excludes, <code>a OR b</code> either, <code>"exact phrase"</code>. The search box understands the same rules.</div>
+  <div class="row"><span class="sp"></span><button class="btn pri" data-close>Done</button></div>
+</dialog>
+
+<!-- Menu -->
+<dialog id="dlgMenu">
+  <div class="menu">
+    <button data-act="segments">Manage segments…</button>
+    <button data-act="bookmarklet">macOS bookmarklet (popup)…</button>
+    <button data-act="sync">Sync with GitHub… <span id="syncInfo" style="color:var(--muted);font-size:11px"></span></button>
+    <hr>
+    <label>Column width <span id="colVal"></span></label>
+    <input type="range" id="colW" min="120" max="320" step="10" style="width:100%">
+    <label>Appearance</label>
+    <div class="seg3" id="theme"><button data-t="system">System</button><button data-t="light">☀︎ Light</button><button data-t="dark">☾ Dark</button></div>
+    <label><input type="checkbox" id="showN"> Show visit counts</label>
+    <label><input type="checkbox" id="group"> Group by segment in “All”</label>
+    <hr>
+    <button data-act="export">Export backup (JSON)</button>
+    <button data-act="import">Import JSON / Safari / Chrome bookmarks…</button>
+    <hr>
+    <button data-close>Close</button>
+    <div class="hint" id="ver" style="text-align:center"></div>
+  </div>
+  <input type="file" id="file" accept=".json,.html,.htm,application/json,text/html" hidden>
+</dialog>
+
+<!-- Bookmarklet -->
+<dialog id="dlgBml">
+  <h3>macOS popup bookmarklet</h3>
+  <div class="hint">Drag this button to your Safari / Chrome <b>Favorites bar</b>. Clicking it opens this manager as a small popup window next to the page, with no new tab. Clicking a bookmark loads it in the tab you came from and closes the popup. It also offers to save the current page with one click.</div>
+  <a class="bml" id="bmlLink" href="#">★ Bookmarks</a>
+  <div class="hint">Tip: give the bookmarklet a keyboard shortcut. Chrome: put it first in the bar, then press ⌘⌥B … or use a shortcut app such as Raycast or Shortcuts. Safari opens the first nine Favorites with ⌘1…⌘9.</div>
+  <div class="hint" id="bmlWarn"></div>
+  <div class="row"><span class="sp"></span><button class="btn pri" data-close>Done</button></div>
+</dialog>
+
+<!-- Sync -->
+<dialog id="dlgSync">
+  <h3>Sync with GitHub</h3>
+  <div class="hint">Keeps Mac, iPad and iPhone in sync through one private file (a secret Gist) in your GitHub account. Paste the same token on each device. The token stays on this device and is not included in backups.</div>
+  <label>GitHub token (classic, scope “gist”)</label>
+  <input type="text" id="sTok" placeholder="ghp_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc">
+  <div class="hint" id="sStat"></div>
+  <div class="row">
+    <button type="button" class="btn dan" id="sOff">Disconnect</button>
+    <span class="sp"></span>
+    <button type="button" class="btn" data-close>Close</button>
+    <button type="button" class="btn pri" id="sGo">Connect</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'bm.v1';
+const VERSION = '2026-12-02.1';      // app version: date.number
+const BML_VERSION = '2026-11-28.11';  // bump only when the bookmarklet code changes
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------------- Data ---------------- */
+function defaults(){
+  return { v:1,
+    segments:[{id:'work',name:'Work',mod:0},{id:'news',name:'News',mod:0},{id:'tools',name:'Tools',mod:0}],
+    bookmarks:[],
+    settings:{ seg:'all', col:170, showN:true, group:false, theme:'system' } };
+}
+/* Visits are counted per device (vc), so two devices never overwrite each other's clicks.
+   base = visits carried over / set by hand, ep = when they were set by hand. */
+const DEVICE = (() => { let d = localStorage.getItem('bm.device'); if (!d) { d = 'd' + uid(); localStorage.setItem('bm.device', d); } return d; })();
+const sumVisits = b => (b.base||0) + Object.values(b.vc||{}).reduce((a,n) => a+n, 0);
+function normBm(b){
+  if (!b.vc) { b.base = b.visits||0; b.ep = 0; b.vc = {}; }
+  if (b.mod == null) b.mod = b.added || 0;
+  if (b.open === 'ov') b.open = 'win';   // overlay option was removed
+  b.visits = sumVisits(b);
+  return b;
+}
+function normalize(d){
+  d.del = d.del || {}; d.delSeg = d.delSeg || {}; d.orderMod = d.orderMod || 0;
+  d.segments = d.segments || []; d.bookmarks = d.bookmarks || [];
+  d.segments.forEach(s => { if (s.mod == null) s.mod = 0; });
+  d.bookmarks.forEach(normBm);
+  return d;
+}
+function load(){
+  let d = null;
+  try{ d = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if (!(d && Array.isArray(d.bookmarks))) d = defaults();
+  d.settings = Object.assign(defaults().settings, d.settings);
+  return normalize(d);
+}
+let db = load();
+const saveLocal = () => { try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Could not save: ' + e.message); } };
+const save = () => { saveLocal(); scheduleSync(); };
+const newBm = o => ({id:uid(), url:o.url, title:o.title, desc:o.desc||'', seg:o.seg, base:o.visits||0, ep:0, vc:{}, visits:o.visits||0, added:Date.now(), last:o.last||0, mod:Date.now()});
+function bump(b){ b.vc[DEVICE] = (b.vc[DEVICE]||0) + 1; b.visits = sumVisits(b); }
+function setVisits(b, n){ if (n === b.visits) return; b.ep = Date.now(); b.base = n; b.vc = {}; b.visits = n; }
+
+const host = u => { try { return new URL(u).hostname.replace(/^www\./,''); } catch(e){ return ''; } };
+const normUrl = u => { u = (u||'').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return u; };
+const segName = id => (db.segments.find(s => s.id === id) || {}).name || '—';
+const normalSegs = () => db.segments.filter(s => !s.rule);
+const firstSeg = () => (normalSegs()[0] || {}).id;
+/* Segment for new bookmarks: the one last saved to, else the one being viewed, else the first */
+const defaultSeg = () => [db.settings.lastSeg, db.settings.seg].find(id => normalSegs().some(s => s.id === id)) || firstSeg();
+
+/* ---------------- Rules (search box and smart segments) ----------------
+   words: all must match · field:word (site, url, title, desc, in) · -word excludes · a OR b · "exact phrase" */
+function parseQuery(str){
+  const groups = [[]];
+  for (let t of (str || '').match(/-?(?:\w+:)?"[^"]*"|\S+/g) || []) {
+    if (t === 'OR' || t === '|') { groups.push([]); continue; }
+    let neg = false; if (t[0] === '-' && t.length > 1) { neg = true; t = t.slice(1); }
+    let field = null; const m = t.match(/^(site|url|title|desc|in|seg):(.*)$/i);
+    if (m) { field = m[1].toLowerCase(); t = m[2]; }
+    t = t.replace(/^"|"$/g, '').toLowerCase();
+    if (t) groups[groups.length-1].push({field, text:t, neg});
+  }
+  return groups.filter(g => g.length);
+}
+function fieldText(b, f){
+  switch (f) {
+    case 'site': return b.url.toLowerCase().replace(/^[a-z]+:\/\/(www\.)?/, '');
+    case 'url': return b.url.toLowerCase();
+    case 'title': return (b.title||'').toLowerCase();
+    case 'desc': return (b.desc||'').toLowerCase();
+    case 'in': case 'seg': return segName(b.seg).toLowerCase();
+    default: return (b.title+' '+b.url+' '+(b.desc||'')+' '+segName(b.seg)).toLowerCase();
+  }
+}
+/* site:reddit.com matches reddit.com and its subdomains (not notreddit.com); site:reddit.com/r/sweden also checks the path */
+function siteMatch(b, text){
+  const hp = fieldText(b, 'site'), host = hp.split(/[/?#]/)[0], i = text.indexOf('/');
+  const dom = i < 0 ? text : text.slice(0, i);
+  return (host === dom || host.endsWith('.' + dom)) && (i < 0 || hp.slice(host.length).startsWith(text.slice(i)));
+}
+const termHit = (b, t) => t.field === 'site' ? siteMatch(b, t.text.replace(/^www\./, '')) : fieldText(b, t.field).includes(t.text);
+const matches = (b, groups) => !groups.length || groups.some(g => g.every(t => termHit(b, t) !== t.neg));
+
+/* Highest visits first, then most recently used, then title */
+const byRank = (a,b) => (b.visits||0)-(a.visits||0) || (b.last||0)-(a.last||0) || a.title.localeCompare(b.title);
+
+/* ---------------- Favicons ---------------- */
+const COLORS = ['#e76f51','#2a9d8f','#e9c46a','#264653','#8e7dbe','#f4a261','#3a86ff','#d62828','#6a994e','#bc6c25'];
+function letterIcon(h){
+  const s = document.createElement('span');
+  s.className = 'fl';
+  let n = 0; for (const c of h) n = (n*31 + c.charCodeAt(0)) >>> 0;
+  s.style.background = COLORS[n % COLORS.length];
+  s.textContent = (h[0] || '?').toUpperCase();
+  return s;
+}
+function favicon(url){
+  const h = host(url);
+  if (!h) return letterIcon('?');
+  const img = new Image(16,16);
+  img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  const srcs = [
+    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=64`,
+    `https://icons.duckduckgo.com/ip3/${encodeURIComponent(h)}.ico`
+  ];
+  let i = 0;
+  img.onerror = () => { if (++i < srcs.length) img.src = srcs[i]; else img.replaceWith(letterIcon(h)); };
+  img.src = srcs[0];
+  return img;
+}
+
+/* ---------------- Rendering ---------------- */
+const list = $('#list'), segSel = $('#seg'), q = $('#q');
+let shown = [], selIdx = -1;
+
+function renderSegSelect(){
+  const counts = {};
+  db.bookmarks.forEach(b => counts[b.seg] = (counts[b.seg]||0)+1);
+  segSel.innerHTML = '';
+  const opt = (v,t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; segSel.append(o); };
+  opt('all', `All (${db.bookmarks.length})`);
+  normalSegs().forEach(s => opt(s.id, `${s.name} (${counts[s.id]||0})`));
+  const smart = db.segments.filter(s => s.rule);
+  if (smart.length) {
+    const g = document.createElement('optgroup'); g.label = 'Smart segments';
+    smart.forEach(s => { const o = document.createElement('option'); o.value = s.id; const r = parseQuery(s.rule);
+      o.textContent = `✦ ${s.name} (${db.bookmarks.filter(b => matches(b, r)).length})`; g.append(o); });
+    segSel.append(g);
+  }
+  if (q.value.trim()) opt('__save', '＋ Save search as smart segment…');
+  opt('__manage', 'Manage segments…');
+  if (db.settings.seg !== 'all' && !db.segments.some(s => s.id === db.settings.seg)) db.settings.seg = 'all';
+  segSel.value = db.settings.seg;
+}
+
+function bmEl(b){
+  const a = document.createElement('a');
+  a.className = 'bm'; a.href = b.url; a.dataset.id = b.id;
+  a.title = `${b.title}\n${b.url}\n${b.visits||0} visits · ${segName(b.seg)}`;
+  const t = document.createElement('span'); t.className = 't'; t.textContent = b.title || host(b.url);
+  a.append(favicon(b.url), t);
+  if (db.settings.showN && b.visits){ const n = document.createElement('span'); n.className='n'; n.textContent = b.visits; a.append(n); }
+  return a;
+}
+
+function render(){
+  document.documentElement.style.setProperty('--col', db.settings.col + 'px');
+  const term = q.value.trim().toLowerCase();
+  let items = db.bookmarks;
+  if (term) {
+    const groups = parseQuery(q.value);
+    items = items.filter(b => matches(b, groups));
+  } else if (db.settings.seg !== 'all') {
+    const sg = db.segments.find(s => s.id === db.settings.seg);
+    items = sg && sg.rule ? items.filter(b => matches(b, parseQuery(sg.rule))) : items.filter(b => b.seg === db.settings.seg);
+  }
+  items = items.slice().sort(byRank);
+
+  const frag = document.createDocumentFragment();
+  shown = [];
+  if (!term && db.settings.seg === 'all' && db.settings.group) {
+    db.segments.forEach(s => {
+      const g = items.filter(b => b.seg === s.id);
+      if (!g.length) return;
+      const h = document.createElement('div'); h.className = 'sh'; h.textContent = s.name; frag.append(h);
+      g.forEach(b => { frag.append(bmEl(b)); shown.push(b); });
+    });
+  } else {
+    items.forEach(b => { frag.append(bmEl(b)); shown.push(b); });
+  }
+  if (!shown.length){
+    const e = document.createElement('div'); e.className = 'empty';
+    e.innerHTML = term ? 'No matches.' : db.bookmarks.length
+      ? 'This segment is empty.'
+      : 'No bookmarks yet.<br>Tap <b>＋</b> to add one, or import your Safari/Chrome bookmarks via <b>⋯</b>.';
+    frag.append(e);
+  }
+  list.replaceChildren(frag);
+  selIdx = term && shown.length ? 0 : -1;
+  markSel();
+}
+function markSel(){
+  list.querySelectorAll('.bm.sel').forEach(e => e.classList.remove('sel'));
+  if (selIdx >= 0 && shown[selIdx]) {
+    const el = list.querySelector(`.bm[data-id="${shown[selIdx].id}"]`);
+    if (el){ el.classList.add('sel'); el.scrollIntoView({block:'nearest'}); }
+  }
+}
+function refresh(){ renderSegSelect(); render(); renderAddBar(); }
+
+/* ---------------- Opening (visit counting) ---------------- */
+// Popup mode = opened by the bookmarklet. The bookmark then loads in the original tab.
+const isPopup = !!(window.opener && !window.opener.closed) || new URLSearchParams(location.search).has('popup');
+
+/* How a bookmark opens: 'same' tab (default), new 'tab', or a small separate 'win'dow.
+   ⌘/Ctrl/Shift-click always opens a new tab and keeps the manager open. On iPhone/iPad a window becomes a tab. */
+function open(b, forceTab){
+  bump(b); b.last = Date.now(); save();
+  if (forceTab) { window.open(b.url, '_blank', 'noopener'); render(); return; }
+  let mode = b.open || 'same';
+  if (mode === 'win' && !matchMedia('(pointer:fine)').matches) mode = 'tab';
+  if (mode === 'tab') { window.open(b.url, '_blank', 'noopener'); if (isPopup) window.close(); else render(); return; }
+  if (mode === 'win') { openWindow(b.url); if (isPopup) window.close(); else render(); return; }
+  if (window.opener && !window.opener.closed) {
+    try { window.opener.location.href = b.url; window.opener.focus && window.opener.focus(); window.close(); return; }
+    catch(e){ /* fall through */ }
+  }
+  location.href = b.url;
+}
+
+/* Small separate window: half the screen wide (at most 90 % of the browser window), centred on the browser window.
+   In the popup, the browser window's position comes from the bookmarklet (bx/by/bw/bh); an old bookmarklet centres on the screen. */
+const browserWin = (() => {
+  const p = new URLSearchParams(location.search), n = k => parseInt(p.get(k), 10);
+  return n('bw') > 0 && n('bh') > 0 ? {x:n('bx')||0, y:n('by')||0, w:n('bw'), h:n('bh')} : null;
+})();
+function centred(){
+  const bw = browserWin
+    || (!isPopup ? {x:window.screenX, y:window.screenY, w:window.outerWidth, h:window.outerHeight}
+                 : {x:screen.availLeft||0, y:screen.availTop||0, w:screen.availWidth, h:screen.availHeight});
+  const w = Math.round(Math.min(screen.availWidth * 0.5, bw.w * 0.9)), h = Math.round(Math.min(screen.availHeight * 0.85, bw.h * 0.9));
+  return {w, h, l: bw.x + Math.round((bw.w - w) / 2), t: bw.y + Math.round((bw.h - h) / 2)};
+}
+function openWindow(url){
+  const c = centred();
+  const p = window.open('about:blank', 'bmview', `popup=yes,width=${c.w},height=${c.h},left=${c.l},top=${c.t}`);
+  if (p) { try { p.opener = null; } catch(e){} p.location.href = url; p.focus(); }  // the site gets no handle back to this page
+}
+
+
+/* Clicks, long-press (touch) and right-click (mouse) */
+let pressTimer = null, longPressed = false;
+list.addEventListener('pointerdown', e => {
+  const a = e.target.closest('.bm'); if (!a || e.pointerType === 'mouse') return;
+  longPressed = false;
+  pressTimer = setTimeout(() => { longPressed = true; navigator.vibrate && navigator.vibrate(10); editBm(a.dataset.id); }, 500);
+});
+['pointerup','pointercancel','pointerleave'].forEach(t => list.addEventListener(t, () => clearTimeout(pressTimer)));
+list.addEventListener('pointermove', e => { if (Math.abs(e.movementX)+Math.abs(e.movementY) > 6) clearTimeout(pressTimer); });
+list.addEventListener('contextmenu', e => { const a = e.target.closest('.bm'); if (a){ e.preventDefault(); editBm(a.dataset.id); } });
+list.addEventListener('click', e => {
+  const a = e.target.closest('.bm'); if (!a) return;
+  e.preventDefault();
+  if (longPressed) { longPressed = false; return; }
+  if (document.body.classList.contains('edit')) return editBm(a.dataset.id);
+  const b = db.bookmarks.find(x => x.id === a.dataset.id); if (!b) return;
+  open(b, e.metaKey || e.ctrlKey || e.shiftKey);
+});
+list.addEventListener('auxclick', e => {
+  const a = e.target.closest('.bm'); if (!a || e.button !== 1) return;
+  e.preventDefault(); const b = db.bookmarks.find(x => x.id === a.dataset.id); if (b) open(b, true);
+});
+
+/* ---------------- Keyboard ---------------- */
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  const inQ = document.activeElement === q;
+  if (e.key === 'Escape') {
+    if (q.value) { q.value = ''; renderSegSelect(); render(); }
+    else if (isPopup) window.close();
+    q.blur(); return;
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.key === 'Tab' && inQ && shown.length)) {
+    if (!shown.length) return;
+    e.preventDefault();
+    const d = (e.key === 'ArrowUp' || (e.key==='Tab' && e.shiftKey)) ? -1 : 1;
+    selIdx = (selIdx + d + shown.length) % shown.length; markSel(); return;
+  }
+  if (e.key === 'Enter' && selIdx >= 0 && shown[selIdx]) { e.preventDefault(); open(shown[selIdx], e.metaKey || e.ctrlKey); return; }
+  if (!inQ && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && document.activeElement.tagName !== 'SELECT') { q.focus(); }
+});
+q.addEventListener('input', () => { renderSegSelect(); render(); });
+
+/* ---------------- Segment dropdown ---------------- */
+segSel.addEventListener('change', () => {
+  if (segSel.value === '__manage') { segSel.value = db.settings.seg; return openSegDlg(); }
+  if (segSel.value === '__save') { segSel.value = db.settings.seg; return openSegDlg(q.value.trim()); }
+  db.settings.seg = segSel.value; save(); q.value = ''; renderSegSelect(); render();
+});
+
+/* ---------------- Edit dialog ---------------- */
+const dlgEdit = $('#dlgEdit');
+let editing = null;
+function fillSegOptions(sel, value){
+  sel.innerHTML = '';
+  normalSegs().forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel.append(o); });
+  sel.value = value || firstSeg();
+}
+function editBm(id, preset){
+  const b = id ? db.bookmarks.find(x => x.id === id) : null;
+  if (!normalSegs().length) db.segments.push({id:uid(), name:'General', mod:Date.now()});
+  editing = b;
+  $('#eTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
+  $('#eName').value = b ? b.title : (preset && preset.title) || '';
+  $('#eName').placeholder = '';
+  $('#eUrl').value = b ? b.url : (preset && preset.url) || '';
+  fillSegOptions($('#eSeg'), b ? b.seg : defaultSeg());
+  $('#eOpen').value = (b && b.open) || 'same';
+  $('#eDesc').value = b ? (b.desc||'') : (preset && preset.desc) || '';
+  $('#eVisits').value = b ? (b.visits||0) : 0;
+  $('#eDel').style.visibility = b ? 'visible' : 'hidden';
+  dlgEdit.showModal();
+  setTimeout(() => (b || (preset && preset.url) ? $('#eName') : $('#eUrl')).focus(), 50);
+}
+$('#fEdit').addEventListener('submit', e => {
+  const url = normUrl($('#eUrl').value);
+  const title = $('#eName').value.trim() || host(url);
+  const desc = $('#eDesc').value.trim();
+  const seg = $('#eSeg').value, visits = Math.max(0, parseInt($('#eVisits').value,10) || 0);
+  const openMode = $('#eOpen').value === 'same' ? undefined : $('#eOpen').value;
+  if (editing) { Object.assign(editing, {url, title, desc, seg, open:openMode, mod:Date.now()}); if (!openMode) delete editing.open; setVisits(editing, visits); }
+  else {
+    const dup = db.bookmarks.find(b => b.url === url);
+    if (dup) { Object.assign(dup, {title, desc: desc || dup.desc, seg, mod:Date.now()}); toast('Already saved, updated'); }
+    else { const nb = newBm({url, title, desc, seg, visits}); if (openMode) nb.open = openMode; db.bookmarks.push(nb); db.settings.lastSeg = seg; }
+  }
+  save(); refresh();
+});
+$('#eUrl').addEventListener('input', () => { $('#eName').placeholder = host(normUrl($('#eUrl').value)); }); // shown as grey hint, used if title stays empty
+$('#eDel').addEventListener('click', () => {
+  if (!editing || !confirm(`Delete “${editing.title}”?`)) return;
+  db.del[editing.id] = Date.now(); db.bookmarks = db.bookmarks.filter(b => b !== editing); save(); dlgEdit.close(); refresh();
+});
+$('#addBtn').addEventListener('click', () => editBm(null));
+$('#editBtn').addEventListener('click', e => { document.body.classList.toggle('edit'); e.currentTarget.classList.toggle('on'); });
+
+/* ---------------- Segments dialog ---------------- */
+const dlgSeg = $('#dlgSeg');
+function openSegDlg(rule){
+  drawSegList(); $('#newSmartRule').value = rule || ''; $('#newSmartName').value = ''; smartCount(); dlgSeg.showModal();
+  if (rule) setTimeout(() => $('#newSmartName').focus(), 50);
+}
+function smartCount(){
+  const r = $('#newSmartRule').value.trim();
+  $('#smartCount').textContent = r ? `${db.bookmarks.filter(b => matches(b, parseQuery(r))).length} bookmarks match this rule` : '';
+}
+$('#newSmartRule').addEventListener('input', smartCount);
+$('#addSmart').addEventListener('click', () => {
+  const rule = $('#newSmartRule').value.trim(); if (!rule) return toast('Enter a rule first');
+  const name = $('#newSmartName').value.trim() || rule;
+  const sg = {id:uid(), name, rule, mod:Date.now()};
+  db.segments.push(sg); db.orderMod = Date.now(); db.settings.seg = sg.id; q.value = '';
+  $('#newSmartName').value = ''; $('#newSmartRule').value = ''; smartCount(); save(); drawSegList(); refresh();
+});
+['#newSmartName', '#newSmartRule'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('#addSmart').click(); }));
+function drawSegList(){
+  const box = $('#segList'); box.innerHTML = '';
+  db.segments.forEach((s, i) => {
+    const r = document.createElement('div'); r.className = 'srow';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = s.name;
+    inp.onchange = () => { s.name = inp.value.trim() || s.name; s.mod = Date.now(); save(); refresh(); };
+    const ruleInp = document.createElement('input');
+    if (s.rule) {
+      ruleInp.type = 'text'; ruleInp.className = 'rule'; ruleInp.value = s.rule; ruleInp.title = 'Rule';
+      ruleInp.autocapitalize = 'off'; ruleInp.spellcheck = false;
+      ruleInp.onchange = () => { s.rule = ruleInp.value.trim() || s.rule; s.mod = Date.now(); save(); refresh(); };
+      inp.value = '✦ ' + s.name; inp.onchange = () => { s.name = inp.value.replace(/^✦\s*/, '').trim() || s.name; s.mod = Date.now(); save(); refresh(); };
+    }
+    const mk = (txt, title, fn) => { const b = document.createElement('button'); b.className='ib'; b.textContent=txt; b.title=title; b.onclick=fn; return b; };
+    r.append(inp);
+    if (s.rule) r.append(ruleInp);
+    r.append(
+      mk('↑','Move up', () => { if (i>0){ [db.segments[i-1],db.segments[i]]=[db.segments[i],db.segments[i-1]]; db.orderMod = Date.now(); save(); drawSegList(); refresh(); } }),
+      mk('↓','Move down', () => { if (i<db.segments.length-1){ [db.segments[i+1],db.segments[i]]=[db.segments[i],db.segments[i+1]]; db.orderMod = Date.now(); save(); drawSegList(); refresh(); } }),
+      mk('✕','Delete', () => {
+        if (s.rule) { db.delSeg[s.id] = Date.now(); db.segments.splice(i,1); save(); drawSegList(); refresh(); return; }
+        const n = db.bookmarks.filter(b => b.seg === s.id).length;
+        if (normalSegs().length === 1) return toast('Keep at least one segment');
+        const target = normalSegs().find(x => x.id !== s.id);
+        if (n && !confirm(`Delete “${s.name}”? Its ${n} bookmark(s) move to “${target.name}”.`)) return;
+        const t0 = Date.now();
+        db.bookmarks.forEach(b => { if (b.seg === s.id) { b.seg = target.id; b.mod = t0; } });
+        db.delSeg[s.id] = t0; db.segments.splice(i,1); save(); drawSegList(); refresh();
+      }));
+    box.append(r);
+  });
+}
+$('#addSeg').addEventListener('click', () => {
+  const n = $('#newSeg').value.trim(); if (!n) return;
+  db.segments.push({id:uid(), name:n, mod:Date.now()}); db.orderMod = Date.now(); $('#newSeg').value=''; save(); drawSegList(); refresh();
+});
+$('#newSeg').addEventListener('keydown', e => { if (e.key === 'Enter') $('#addSeg').click(); });
+
+/* ---------------- Menu ---------------- */
+const dlgMenu = $('#dlgMenu');
+$('#menuBtn').addEventListener('click', () => {
+  setSyncInfo();
+  $('#ver').textContent = 'Version ' + VERSION + (bmlOld ? '  ·  ⚠️ Favorites button is outdated: drag it again (⋯ → macOS bookmarklet)' : '');
+  $('#colW').value = db.settings.col; $('#colVal').textContent = db.settings.col + 'px';
+  $('#showN').checked = db.settings.showN; markTheme(); $('#group').checked = db.settings.group;
+  dlgMenu.showModal();
+});
+$('#colW').addEventListener('input', e => { db.settings.col = +e.target.value; $('#colVal').textContent = db.settings.col+'px'; save(); render(); });
+$('#showN').addEventListener('change', e => { db.settings.showN = e.target.checked; save(); render(); });
+$('#group').addEventListener('change', e => { db.settings.group = e.target.checked; save(); render(); });
+dlgMenu.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); const act = el && el.dataset.act; if (!act) return;
+  if (act === 'sync') { dlgMenu.close(); openSync(); }
+  if (act === 'segments') { dlgMenu.close(); openSegDlg(); }
+  if (act === 'bookmarklet') { dlgMenu.close(); openBml(); }
+  if (act === 'export') exportJson();
+  if (act === 'import') $('#file').click();
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); })); // click backdrop to close
+
+/* ---------------- Export / Import ---------------- */
+function exportJson(){
+  const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `bookmarks-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function segByName(name){
+  let s = db.segments.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!s) { s = {id:uid(), name, mod:Date.now()}; db.segments.push(s); db.orderMod = Date.now(); }
+  return s.id;
+}
+function addImported(url, title, segId, visits, last, desc){
+  url = normUrl(url); if (!/^https?:/i.test(url)) return 0;
+  const ex = db.bookmarks.find(b => b.url === url);
+  if (ex) { if ((visits||0) > ex.visits) setVisits(ex, visits); if (!ex.desc && desc) { ex.desc = desc; ex.mod = Date.now(); } return 0; }
+  db.bookmarks.push(newBm({url, title: title || host(url), desc, seg:segId, visits, last}));
+  return 1;
+}
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const text = await f.text(); let added = 0;
+  try {
+    if (/^\s*[{[]/.test(text)) {               // our own JSON backup
+      const d = JSON.parse(text);
+      const map = {};
+      (d.segments||[]).forEach(s => map[s.id] = segByName(s.name));
+      (d.bookmarks||[]).forEach(b => added += addImported(b.url, b.title, map[b.seg] || segByName('Imported'), b.visits, b.last, b.desc));
+    } else {                                    // Netscape bookmark HTML (Safari, Chrome, Firefox export)
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      doc.querySelectorAll('a[href]').forEach(a => {
+        const dl = a.closest('dl'); const h = dl && dl.previousElementSibling;
+        const folder = (h && /^H[1-6]$/.test(h.tagName) && h.tagName !== 'H1') ? h.textContent.trim() : 'Imported';
+        const dt = a.closest('dt'), dd = dt && dt.nextElementSibling;   // Firefox exports descriptions as <DD>
+        const desc = dd && dd.tagName === 'DD' ? dd.firstChild && dd.firstChild.nodeType === 3 ? dd.firstChild.textContent.trim() : '' : '';
+        added += addImported(a.getAttribute('href'), a.textContent.trim(), segByName(folder || 'Imported'), 0, 0, desc);
+      });
+    }
+    save(); refresh(); dlgMenu.close(); toast(`Imported ${added} new bookmark(s)`);
+  } catch(err) { toast('Import failed: ' + err.message); }
+});
+
+/* ---------------- Bookmarklet ---------------- */
+function appUrl(){ return location.href.split(/[?#]/)[0]; }
+function bookmarkletCode(){
+  const u = appUrl();
+  // Opens a narrow popup window docked to the right edge of the current browser window.
+  return `javascript:(function(){var w=Math.max(300,Math.round(screen.availWidth/4)),h=Math.min(760,screen.availHeight-80),l=window.screenX+window.outerWidth-w-16,t=window.screenY+70;var m=document.querySelector('meta[name=description],meta[property="og:description"],meta[name="twitter:description"]'),d=m?(m.content||'').trim().slice(0,300):'';var p=window.open(${JSON.stringify(u)}+'?popup=1&u='+encodeURIComponent(location.href)+'&t='+encodeURIComponent(document.title)+'&d='+encodeURIComponent(d)+'&bv=${BML_VERSION}&bx='+window.screenX+'&by='+window.screenY+'&bw='+window.outerWidth+'&bh='+window.outerHeight,'bmpopup','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);if(p)p.focus();})();`;
+}
+function openBml(){
+  $('#bmlLink').href = bookmarkletCode();
+  $('#bmlWarn').textContent = location.protocol === 'file:'
+    ? '⚠️ This page runs from a local file. Browsers block web pages from opening file:// windows, so host it first (for example on GitHub Pages or a local web server). See README.'
+    : '';
+  $('#dlgBml').showModal();
+}
+$('#bmlLink').addEventListener('click', e => { e.preventDefault(); toast('Drag me to the Favorites bar'); });
+
+/* ---------------- "Add current page" bar ---------------- */
+const params = new URLSearchParams(location.search);
+const incoming = params.get('u') ? { url: params.get('u'), title: params.get('t') || '', desc: params.get('d') || '' } : null;
+function renderAddBar(){
+  const bar = $('#addbar');
+  if (!incoming || !/^https?:/i.test(incoming.url)) { bar.classList.remove('show'); return; }
+  const ex = db.bookmarks.find(b => b.url === incoming.url);
+  bar.replaceChildren(favicon(incoming.url));
+  const t = document.createElement('span'); t.className = 't';
+  t.textContent = ex ? `✓ Saved in ${segName(ex.seg)} · ${ex.visits||0} visits` : (incoming.title || incoming.url);
+  bar.append(t);
+  const b = document.createElement('button');
+  if (ex) { b.className = 'ghost'; b.textContent = 'Edit'; b.onclick = () => editBm(ex.id); }
+  else {
+    const seg = defaultSeg();
+    b.textContent = `＋ Add to ${segName(seg)}`;
+    b.onclick = () => {
+      db.bookmarks.push(newBm({url:incoming.url, title:incoming.title || host(incoming.url), desc:incoming.desc, seg}));
+      db.settings.lastSeg = seg; save(); refresh(); toast('Saved');
+    };
+    const more = document.createElement('button'); more.className = 'ghost'; more.textContent = '…';
+    more.title = 'Choose title/segment'; more.onclick = () => editBm(null, incoming);
+    bar.append(b, more); bar.classList.add('show'); return;
+  }
+  bar.append(b); bar.classList.add('show');
+}
+
+/* ---------------- Misc ---------------- */
+let toastT;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
+window.addEventListener('storage', e => { if (e.key === KEY) { db = load(); refresh(); applyTheme(); } }); // sync between tabs/popup
+window.addEventListener('pageshow', e => { if (e.persisted) { db = load(); refresh(); } });   // back/forward cache
+
+/* ---------------- Popup size & version check ---------------- */
+// Opened by an older bookmarklet (missing or different bv)? Flag it in the ⋯ menu.
+const bmlOld = isPopup && new URLSearchParams(location.search).get('bv') !== BML_VERSION;
+
+// The popup sizes itself to 1/4 of the screen width, keeping its right edge in place.
+// This also fixes windows opened by an old button or reused from an earlier popup.
+if (isPopup && matchMedia('(pointer:fine)').matches) {
+  try {
+    const w = Math.max(300, Math.round(screen.availWidth / 4));
+    if (Math.abs(window.outerWidth - w) > 20) {
+      const right = window.screenX + window.outerWidth;
+      window.resizeTo(w, window.outerHeight);
+      window.moveTo(Math.max(screen.availLeft || 0, right - w), window.screenY);
+    }
+  } catch(e) {}
+}
+
+/* ---------------- Sync via a private GitHub Gist ---------------- */
+const SKEY = 'bm.sync', FN = 'bookmarks-sync.json';
+let sync = (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } })();
+function saveSync(){ try { localStorage.setItem(SKEY, JSON.stringify(sync)); } catch(e){} updateWarn(); }
+function updateWarn(){ $('#menuBtn').classList.toggle('warn', bmlOld || !!(sync.token && sync.err)); }
+
+const sortObj = o => Object.keys(o).sort().reduce((r,k) => (r[k] = o[k], r), {});
+const maxMap = (a,b) => { const r = Object.assign({}, a); for (const k in b) r[k] = Math.max(r[k]||0, b[k]); return r; };
+const gone = (map, id, mod) => map[id] != null && map[id] >= (mod||0);
+
+/* The part of the data that is shared between devices, in a fixed order (so it can be compared as text) */
+function payload(d){
+  return {
+    v: 2, orderMod: d.orderMod || 0,
+    segments: d.segments.map(s => s.rule ? {id:s.id, name:s.name, rule:s.rule, mod:s.mod||0} : {id:s.id, name:s.name, mod:s.mod||0}),
+    bookmarks: d.bookmarks.slice().sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(b => ({
+      id:b.id, url:b.url, title:b.title, desc:b.desc||'', seg:b.seg, added:b.added||0, last:b.last||0,
+      mod:b.mod||0, base:b.base||0, ep:b.ep||0, vc:sortObj(b.vc||{}), open:b.open||'same' })),
+    del: sortObj(d.del||{}), delSeg: sortObj(d.delSeg||{})
+  };
+}
+
+/* Combine two copies. Same result whichever device runs it, so all devices end up identical. */
+function merge(L, R){
+  const del = maxMap(L.del, R.del), delSeg = maxMap(L.delSeg, R.delSeg);
+  // Segments: newest edit wins; a deletion wins if it is newer than the last edit
+  const segs = {};
+  [...R.segments, ...L.segments].forEach(s => { const o = segs[s.id]; if (!o || (s.mod||0) >= (o.mod||0)) segs[s.id] = Object.assign({}, s); });
+  const order = ((L.orderMod||0) >= (R.orderMod||0) ? [L, R] : [R, L]).flatMap(d => d.segments.map(s => s.id));
+  let segments = [...new Set(order)].map(id => segs[id]).filter(s => s && !gone(delSeg, s.id, s.mod));
+  // Same segment name created on two devices: keep one
+  const canon = {}, remap = {};
+  const skey = s => (s.rule ? '✦' : '') + s.name.trim().toLowerCase();
+  segments.forEach(s => { const k = skey(s); if (!canon[k] || s.id < canon[k]) canon[k] = s.id; });
+  segments = segments.filter(s => { const c = canon[skey(s)]; if (c !== s.id) { remap[s.id] = c; return false; } return true; });
+  if (!segments.some(s => !s.rule)) segments.unshift({id:'work', name:'Work', mod:0});
+  const firstNormal = segments.find(s => !s.rule).id;
+  const segIds = new Set(segments.map(s => s.id));
+
+  // Bookmarks: newest edit wins for title/URL/description/segment; visits from all devices add up
+  const mergeVisits = (a, b) => {
+    if ((a.ep||0) !== (b.ep||0)) { const n = (a.ep||0) > (b.ep||0) ? a : b; return {base:n.base||0, ep:n.ep||0, vc:Object.assign({}, n.vc)}; }
+    return {base:Math.max(a.base||0, b.base||0), ep:a.ep||0, vc:maxMap(a.vc||{}, b.vc||{})};
+  };
+  const bms = {};
+  [...R.bookmarks, ...L.bookmarks].forEach(b => {
+    const o = bms[b.id];
+    if (!o) { bms[b.id] = Object.assign({}, b, {vc:Object.assign({}, b.vc)}); return; }
+    const win = (b.mod||0) >= (o.mod||0) ? b : o;
+    bms[b.id] = Object.assign({}, win, mergeVisits(o, b), {last:Math.max(o.last||0, b.last||0)});
+  });
+  let bookmarks = Object.values(bms).filter(b => !gone(del, b.id, b.mod));
+  bookmarks.forEach(b => { if (remap[b.seg]) b.seg = remap[b.seg]; if (!segIds.has(b.seg) || segments.find(s => s.id === b.seg).rule) b.seg = firstNormal; });
+  // Same URL saved on two devices: keep one
+  const byUrl = {};
+  bookmarks.forEach(b => { const o = byUrl[b.url]; if (!o || b.id < o.id) byUrl[b.url] = b; });
+  bookmarks = bookmarks.filter(b => {
+    const k = byUrl[b.url]; if (k === b) return true;
+    Object.assign(k, mergeVisits(k, b)); k.last = Math.max(k.last||0, b.last||0); if (!k.desc && b.desc) k.desc = b.desc;
+    return false;
+  });
+  bookmarks.forEach(b => b.visits = sumVisits(b));
+  return { segments, bookmarks, del, delSeg, orderMod: Math.max(L.orderMod||0, R.orderMod||0) };
+}
+
+async function gh(path, opts = {}){
+  const r = await fetch('https://api.github.com' + path, Object.assign({cache:'no-store'}, opts, {
+    headers: Object.assign({'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + sync.token},
+                           opts.body ? {'Content-Type':'application/json'} : {}) }));
+  if (r.status === 401) throw new Error('Token invalid or expired');
+  if (r.status === 403 || r.status === 429) throw new Error('GitHub refused (rate limit or missing “gist” permission)');
+  if (r.status === 404) { const e = new Error('Not found (does the token have the “gist” permission?)'); e.notFound = true; throw e; }
+  if (!r.ok) throw new Error('GitHub error ' + r.status);
+  return r.json();
+}
+async function readGist(id){
+  const g = await gh('/gists/' + id);
+  const f = g.files && g.files[FN];
+  if (!f) return null;
+  const text = f.truncated ? await (await fetch(f.raw_url, {cache:'no-store'})).text() : f.content;
+  return JSON.parse(text);
+}
+async function findGist(){
+  for (let page = 1; page <= 5; page++) {
+    const list = await gh(`/gists?per_page=100&page=${page}`);
+    const g = list.find(x => x.files && x.files[FN]);
+    if (g) return g.id;
+    if (list.length < 100) break;
+  }
+  return null;
+}
+
+let syncing = false, again = false, syncTimer = null;
+function scheduleSync(delay = 1500){ if (!sync.token) return; clearTimeout(syncTimer); syncTimer = setTimeout(doSync, delay); }
+async function doSync(manual){
+  if (!sync.token) return;
+  if (syncing) { again = true; return; }
+  if (document.querySelector('#dlgEdit[open], #dlgSeg[open]')) { scheduleSync(3000); return; } // not while you are editing
+  syncing = true; setSyncInfo('syncing…');
+  try {
+    if (!sync.gistId) sync.gistId = await findGist();
+    let remote = null;
+    if (sync.gistId) {
+      try { remote = await readGist(sync.gistId); }
+      catch(e){ if (!e.notFound) throw e; sync.gistId = await findGist(); remote = sync.gistId ? await readGist(sync.gistId) : null; }
+    }
+    // From here to "apply" nothing waits, so no local change can slip in between.
+    const R = remote ? normalize(Object.assign({}, remote)) : null;
+    const remoteStr = R ? JSON.stringify(payload(R)) : null;
+    const before = JSON.stringify(payload(db));
+    const merged = !R ? db : (!db.bookmarks.length && !sync.last) ? R : merge(db, R);  // new, empty device: just take the cloud copy
+    const out = JSON.stringify(payload(merged));
+    if (out !== before) {
+      Object.assign(db, {segments:merged.segments, bookmarks:merged.bookmarks, del:merged.del, delSeg:merged.delSeg, orderMod:merged.orderMod});
+      saveLocal(); refresh();
+    }
+    if (out !== remoteStr) {
+      if (sync.gistId) await gh('/gists/' + sync.gistId, {method:'PATCH', body:JSON.stringify({files:{[FN]:{content:out}}})});
+      else {
+        const g = await gh('/gists', {method:'POST', body:JSON.stringify({description:'Bookmarks sync (private)', public:false, files:{[FN]:{content:out}}})});
+        sync.gistId = g.id;
+      }
+    }
+    const firstOk = sync.err || !sync.last;
+    sync.last = Date.now(); sync.err = ''; saveSync();
+    if (manual || firstOk) toast('Synced ✓');
+  } catch(e) {
+    const isNew = sync.err !== e.message;
+    sync.err = e.message || 'Network error'; saveSync();
+    if (manual || isNew) toast('Sync failed: ' + sync.err);
+  } finally {
+    syncing = false; setSyncInfo();
+    if (again) { again = false; scheduleSync(300); }
+  }
+}
+
+function syncStatus(){
+  if (!sync.token) return 'off';
+  if (sync.err) return '⚠️ ' + sync.err;
+  return sync.last ? '✓ ' + new Date(sync.last).toLocaleString([], {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : 'not synced yet';
+}
+function setSyncInfo(t){
+  const s = t || syncStatus();
+  $('#syncInfo').textContent = s;
+  $('#sStat').textContent = sync.token ? 'Status: ' + s : '';
+  $('#sGo').textContent = sync.token ? 'Sync now' : 'Connect';
+  $('#sOff').style.visibility = sync.token ? 'visible' : 'hidden';
+  $('#sTok').placeholder = sync.token ? 'Connected (token saved), paste a new one to replace' : 'ghp_…';
+}
+function openSync(){ $('#sTok').value = ''; setSyncInfo(); $('#dlgSync').showModal(); }
+$('#sGo').addEventListener('click', () => {
+  const t = $('#sTok').value.trim();
+  if (t) { sync = {token:t}; saveSync(); $('#sTok').value = ''; }
+  if (!sync.token) return toast('Paste your token first');
+  doSync(true);
+});
+$('#sOff').addEventListener('click', () => {
+  if (!confirm('Turn off sync on this device? Your bookmarks stay here and in the GitHub file.')) return;
+  sync = {}; saveSync(); setSyncInfo(); toast('Sync turned off on this device');
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(300); });
+updateWarn();
+
+/* ---------------- Appearance: System / Light / Dark (per device) ---------------- */
+function applyTheme(){
+  const t = db.settings.theme;
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  // status-bar / tab colour follows the chosen theme
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => {
+    const dark = t === 'dark' || (t !== 'light' && /dark/.test(m.media));
+    m.content = dark ? '#1c1c1e' : '#f6f6f4';
+  });
+}
+function markTheme(){ document.querySelectorAll('#theme button').forEach(b => b.classList.toggle('on', b.dataset.t === (db.settings.theme || 'system'))); }
+$('#theme').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  db.settings.theme = b.dataset.t; saveLocal(); applyTheme(); markTheme();
+});
+applyTheme();
+
+refresh();
+if (sync.token) doSync();
+if (isPopup && matchMedia('(pointer:fine)').matches) q.focus();
+})();
+</script>
+</body>
+</html>
