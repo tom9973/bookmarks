@@ -205,7 +205,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-12-03.1';      // app version: date.number
+const VERSION = '2026-12-03.2';      // app version: date.number
 const BML_VERSION = '2026-11-28.11';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -634,7 +634,7 @@ function exportMarkdown(){
     const u = /[\s()<>]/.test(b.url) ? `<${b.url.replace(/[<>]/g, encodeURIComponent)}>` : b.url;
     return `[${esc(b.title || host(b.url))}](${u})`;
   };
-  const line = b => `- ${link(b)}${b.desc ? ' — ' + esc(b.desc) : ''}`;
+  const line = b => `- ${link(b)}${b.desc ? ' ' + esc(b.desc) : ''}`;
   const date = today();
   const out = ['---', 'title: Bookmarks', `exported: ${date}`, `bookmarks: ${db.bookmarks.length}`, 'tags:', '  - bookmarks', '---', '', '# Bookmarks', ''];
   normalSegs().forEach(s => {
