@@ -167,6 +167,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
     <label><input type="checkbox" id="group"> Group by segment in “All”</label>
     <hr>
     <button data-act="export">Export backup (JSON)</button>
+    <button data-act="obsidian">Export for Obsidian (Markdown)</button>
     <button data-act="import">Import JSON / Safari / Chrome bookmarks…</button>
     <hr>
     <button data-close>Close</button>
@@ -204,7 +205,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-12-02.1';      // app version: date.number
+const VERSION = '2026-12-03.1';      // app version: date.number
 const BML_VERSION = '2026-11-28.11';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -608,19 +609,49 @@ dlgMenu.addEventListener('click', e => {
   if (act === 'segments') { dlgMenu.close(); openSegDlg(); }
   if (act === 'bookmarklet') { dlgMenu.close(); openBml(); }
   if (act === 'export') exportJson();
+  if (act === 'obsidian') exportMarkdown();
   if (act === 'import') $('#file').click();
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); })); // click backdrop to close
 
 /* ---------------- Export / Import ---------------- */
-function exportJson(){
-  const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
+function download(text, name, type){
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `bookmarks-${new Date().toISOString().slice(0,10)}.json`;
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function exportJson(){ download(JSON.stringify(db, null, 1), `bookmarks-${today()}.json`, 'application/json'); }
+
+/* One Obsidian note: a section per segment (bookmarks sorted by visits), then the smart segments
+   with their rule and the bookmarks matching it at export time. */
+function exportMarkdown(){
+  const esc = t => String(t || '').replace(/\s+/g, ' ').trim().replace(/([\\\[\]*_`<>|])/g, '\\$1');
+  const link = b => {
+    const u = /[\s()<>]/.test(b.url) ? `<${b.url.replace(/[<>]/g, encodeURIComponent)}>` : b.url;
+    return `[${esc(b.title || host(b.url))}](${u})`;
+  };
+  const line = b => `- ${link(b)}${b.desc ? ' — ' + esc(b.desc) : ''}`;
+  const date = today();
+  const out = ['---', 'title: Bookmarks', `exported: ${date}`, `bookmarks: ${db.bookmarks.length}`, 'tags:', '  - bookmarks', '---', '', '# Bookmarks', ''];
+  normalSegs().forEach(s => {
+    const list = db.bookmarks.filter(b => b.seg === s.id).sort(byRank);
+    if (list.length) out.push(`## ${s.name}`, '', ...list.map(line), '');
+  });
+  const smart = db.segments.filter(s => s.rule);
+  if (smart.length) {
+    out.push('## ✦ Smart segments', '');
+    smart.forEach(s => {
+      const list = db.bookmarks.filter(b => matches(b, parseQuery(s.rule))).sort(byRank);
+      out.push(`### ${s.name}`, '', `> [!info] Rule: \`${s.rule.replace(/`/g, "'")}\` · ${list.length} bookmark${list.length === 1 ? '' : 's'}`, '',
+               ...(list.length ? list.map(line) : ['_No matching bookmarks._']), '');
+    });
+  }
+  download(out.join('\n'), `Bookmarks ${date}.md`, 'text/markdown');
+  toast('Exported for Obsidian');
 }
 function segByName(name){
   let s = db.segments.find(x => x.name.toLowerCase() === name.toLowerCase());
