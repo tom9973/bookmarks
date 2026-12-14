@@ -205,7 +205,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
   <h3>Sync with GitHub</h3>
   <div class="hint">Keeps Mac, iPad and iPhone in sync through one private file (a secret Gist) in your GitHub account. Paste the same token on each device. The token stays on this device and is not included in backups.</div>
   <label>GitHub token (classic, scope “gist”)</label>
-  <input type="text" id="sTok" placeholder="ghp_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc">
+  <input type="text" id="sTok" name="gh-token-field" placeholder="ghp_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" inputmode="text">
   <div class="hint" id="sStat"></div>
   <div class="row">
     <button type="button" class="btn dan" id="sOff">Disconnect</button>
@@ -219,7 +219,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-12-14.2';      // app version: date.number
+const VERSION = '2026-12-14.3';      // app version: date.number
 const BML_VERSION = '2026-11-28.11';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -777,7 +777,12 @@ if (isPopup && matchMedia('(pointer:fine)').matches) {
 
 /* ---------------- Sync via a private GitHub Gist ---------------- */
 const SKEY = 'bm.sync', FN = 'bookmarks-sync.json';
+/* Tokens pasted on iPhone/iPad can carry invisible characters (spaces, line breaks, zero-width marks) */
+const cleanToken = t => String(t || '').replace(/[\s\u00AD\u200B-\u200F\u2028-\u202F\u2060\uFEFF]/g, '');
+const tokenLooksOk = t => /^(ghp|github_pat|gho)_[A-Za-z0-9_]{20,}$/.test(t);
+const tokenHint = t => t ? `${t.slice(0, 4)}…${t.slice(-4)} (${t.length} characters)` : '';
 let sync = (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } })();
+if (sync.token && cleanToken(sync.token) !== sync.token) { sync.token = cleanToken(sync.token); sync.err = ''; try { localStorage.setItem(SKEY, JSON.stringify(sync)); } catch(e){} }
 function saveSync(){ try { localStorage.setItem(SKEY, JSON.stringify(sync)); } catch(e){} updateWarn(); }
 function updateWarn(){ $('#menuBtn').classList.toggle('warn', bmlOld || !!(sync.token && sync.err)); }
 
@@ -919,14 +924,15 @@ function syncStatus(){
 function setSyncInfo(t){
   const s = t || syncStatus();
   $('#syncInfo').textContent = s;
-  $('#sStat').textContent = sync.token ? 'Status: ' + s : '';
+  $('#sStat').textContent = sync.token ? `Status: ${s} · Token ${tokenHint(sync.token)}` : '';
   $('#sGo').textContent = sync.token ? 'Sync now' : 'Connect';
   $('#sOff').style.visibility = sync.token ? 'visible' : 'hidden';
   $('#sTok').placeholder = sync.token ? 'Connected (token saved), paste a new one to replace' : 'ghp_…';
 }
 function openSync(){ $('#sTok').value = ''; setSyncInfo(); $('#dlgSync').showModal(); }
 $('#sGo').addEventListener('click', () => {
-  const t = $('#sTok').value.trim();
+  const t = cleanToken($('#sTok').value);
+  if (t && !tokenLooksOk(t)) return toast(`That doesn't look like a GitHub token: ${tokenHint(t)}. It should start with ghp_`);
   if (t) { sync = {token:t}; saveSync(); $('#sTok').value = ''; }
   if (!sync.token) return toast('Paste your token first');
   doSync(true);
