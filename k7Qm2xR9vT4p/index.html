@@ -45,8 +45,21 @@ header{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;
   background:color-mix(in srgb,var(--bg) 88%,transparent);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 #seg{flex:0 1 auto;max-width:42%;height:28px;padding:0 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);font-weight:600}
-#q{flex:1 1 auto;min-width:60px;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);outline:none}
+header{flex-wrap:wrap}
+/* Title row: only in the Home Screen app (iPhone/iPad), where the top line sits under the blurred status bar */
+#apptitle{display:none;flex:0 0 100%;text-align:center;font-size:11px;line-height:16px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.standalone #apptitle{display:block}
+@media (display-mode: standalone){ #apptitle{display:block} }
+.qwrap{position:relative;flex:1 1 0;min-width:60px;display:flex}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+#qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:0;border-radius:50%;
+  background:var(--muted);color:var(--panel);font-size:15px;line-height:20px;text-align:center;cursor:pointer;opacity:.75}
+#qx:hover{opacity:1}
+#qx[hidden]{display:none}
+@media (pointer:coarse){ #qx{width:24px;height:24px;line-height:24px;font-size:17px} }
+#q{flex:1 1 auto;width:100%;min-width:0;height:28px;padding:0 28px 0 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);outline:none}
 #q:focus,#seg:focus{border-color:var(--accent)}
+@media (max-width:500px){ #seg{max-width:36%} }
 .ib{flex:0 0 auto;width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--panel);cursor:pointer;font-size:16px;line-height:1;padding:0}
 .ib:hover{background:var(--hover)}
 .ib.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -106,8 +119,9 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 <body>
 
 <header>
+  <div id="apptitle"></div>
   <select id="seg" aria-label="Segment"></select>
-  <input id="q" type="search" placeholder="Search all…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <span class="qwrap"><input id="q" type="search" placeholder="Search all…" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="qx" title="Clear search" aria-label="Clear search" hidden>×</button></span>
   <button class="ib" id="addBtn" title="Add bookmark">＋</button>
   <button class="ib" id="editBtn" title="Edit mode (tap to edit)">✎</button>
   <button class="ib" id="menuBtn" title="Menu">⋯</button>
@@ -205,7 +219,7 @@ code{font:11px ui-monospace,Menlo,monospace;background:var(--hover);padding:0 3p
 (() => {
 'use strict';
 const KEY = 'bm.v1';
-const VERSION = '2026-12-14.1';      // app version: date.number
+const VERSION = '2026-12-14.2';      // app version: date.number
 const BML_VERSION = '2026-11-28.11';  // bump only when the bookmarklet code changes
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -324,6 +338,7 @@ const list = $('#list'), segSel = $('#seg'), q = $('#q');
 let shown = [], selIdx = -1;
 
 function renderSegSelect(){
+  syncQx();   // × in the search field follows its content
   const counts = {};
   db.bookmarks.forEach(b => counts[b.seg] = (counts[b.seg]||0)+1);
   segSel.innerHTML = '';
@@ -479,7 +494,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && selIdx >= 0 && shown[selIdx]) { e.preventDefault(); open(shown[selIdx], e.metaKey || e.ctrlKey); return; }
   if (!inQ && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && document.activeElement.tagName !== 'SELECT') { q.focus(); }
 });
-q.addEventListener('input', () => { renderSegSelect(); render(); });
+const qx = $('#qx');
+const syncQx = () => { qx.hidden = !q.value; };
+q.addEventListener('input', () => { syncQx(); renderSegSelect(); render(); });
+qx.addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard open on iPhone/iPad
+qx.addEventListener('click', () => { q.value = ''; syncQx(); renderSegSelect(); render(); q.focus(); });
+if (navigator.standalone) document.documentElement.classList.add('standalone');   // older iOS Home Screen apps
+$('#apptitle').textContent = `Bookmark Manager · ${VERSION}`;
 
 /* ---------------- Segment dropdown ---------------- */
 segSel.addEventListener('change', () => {
